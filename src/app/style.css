@@ -82,3 +82,30 @@ article p {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+.island {
+  height: clamp(320px, 50vh, 490px);
+  background: linear-gradient(#abe0ed, #e9f7e6);
+  border-radius: 26px;
+  position: relative;
+  overflow: hidden;
+}
+.island nav {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 5px;
+}
+.island button {
+  padding: 0;
+  width: 44px;
+  height: 44px;
+  font-size: 22px;
+}
+h1 {
+  overflow-wrap: anywhere;
+}
+header {
+  margin-bottom: 24px;
+}

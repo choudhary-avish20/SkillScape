@@ -1,5 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
+import dynamic from "next/dynamic";
+const City = dynamic(() => import("../world/City"), { ssr: false });
 import { client } from "../lib/supabase/client";
 import { construction, type Entry } from "../progress/construction";
 
@@ -76,6 +78,10 @@ function Journal({ user }: { user: string }) {
   const [draft, setDraft] = useState("");
   const [request, setRequest] = useState("");
   const skill = skills.find((s) => s.id === selected) ?? skills[0];
+  const [world, setWorld] = useState<{
+    seed: string;
+    generator_version: number;
+  }>();
   async function load() {
     const { data } = await db
       .from("skills")
@@ -83,6 +89,16 @@ function Journal({ user }: { user: string }) {
       .eq("owner_id", user)
       .order("plot")
       .throwOnError();
+    if (data.length) {
+      const { data: world } = await db
+        .from("worlds")
+        .select("seed,generator_version")
+        .eq("owner_id", user)
+        .single()
+        .throwOnError();
+      await history();
+      setWorld(world);
+    }
     setSkills(data);
   }
   async function run(action: () => Promise<void>) {
@@ -99,24 +115,39 @@ function Journal({ user }: { user: string }) {
   useEffect(() => {
     void run(load);
   }, [user]);
-  async function history(id: string) {
-    const { data } = await db
-      .from("entries")
-      .select("*")
-      .eq("owner_id", user)
-      .eq("skill_id", id)
-      .is("deleted_at", null)
-      .order("created_at", { ascending: false })
-      .throwOnError();
-    setEntries(data);
+  async function history() {
+    const all: Entry[] = [];
+    for (;;) {
+      const { data } = await db
+        .from("entries")
+        .select("*")
+        .eq("owner_id", user)
+        .is("deleted_at", null)
+        .order("created_at", { ascending: false })
+        .order("id")
+        .range(all.length, all.length + 499)
+        .throwOnError();
+      all.push(...data);
+      if (data.length < 500) break;
+    }
+    setEntries(all);
   }
-  useEffect(() => {
-    if (skill) void run(() => history(skill.id));
-  }, [skill?.id]);
   const city = construction(skill?.id ?? "", entries);
   return (
     <>
-      <h1>Practice journal</h1>
+      <h1>{skill?.name ?? "Practice journal"}</h1>
+      {world && skill && (
+        <City
+          seed={world.seed}
+          version={world.generator_version}
+          active={skill.id}
+          entries={entries}
+          skills={skills}
+          pick={(id) => {
+            if (!draft && !busy) select(id);
+          }}
+        />
+      )}
       <p role="alert">{error}</p>
       <fieldset disabled={busy}>
         <form
@@ -228,7 +259,7 @@ function Journal({ user }: { user: string }) {
                     )
                     .throwOnError();
                   setDraft("");
-                  await history(skill.id);
+                  await history();
                 });
               }}
             >

@@ -29,3 +29,9 @@ Local tests cover the construction rules and PostgreSQL policies. The 30-day pol
 ## Hosted development · 25 December
 
 Applied migration 20261225091259 to skillscape-dev (Singapore). A rolled-back transaction with two simulated identities verified retry, rename and owner isolation. The security advisor returned no findings. The app key reached Auth settings and email sign-in is enabled. Skill renaming now updates the name in place. The learner confirmed that a new skill and reflection both persisted after a browser refresh.
+
+## First island · 25 December
+
+The signed-in journal loads all active entries and uses saved plot numbers for building positions. The world seed controls trees and rocks. Select a building or use the skill list. Drag to pan and use the buttons to zoom and rotate. Drafts lock skill selection until saved or cleared.
+
+Chrome rendered sample buildings with 1 and 25 entries at 800 and 390 CSS pixels. Physical touch, hosted city refresh, multiple designs, growth animation and the final height decision remain open.
