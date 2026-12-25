@@ -31,11 +31,11 @@ create index entries_history on public.entries(owner_id,skill_id,created_at,id);
 alter table public.worlds enable row level security;
 alter table public.skills enable row level security;
 alter table public.entries enable row level security;
-create policy own_world on public.worlds for all to authenticated using (owner_id = auth.uid());
-create policy own_skills on public.skills for all to authenticated using (owner_id = auth.uid());
+create policy own_world on public.worlds for all to authenticated using (owner_id = (select auth.uid()));
+create policy own_skills on public.skills for all to authenticated using (owner_id = (select auth.uid()));
 create policy own_entries on public.entries for all to authenticated
- using (owner_id = auth.uid() and (deleted_at is null or deleted_at > now() - interval '30 days'))
- with check (owner_id = auth.uid());
+ using (owner_id = (select auth.uid()) and (deleted_at is null or deleted_at > now() - interval '30 days'))
+ with check (owner_id = (select auth.uid()));
 
 revoke all on public.worlds, public.skills, public.entries from public, anon, authenticated;
 grant select, insert on public.worlds, public.skills to authenticated;

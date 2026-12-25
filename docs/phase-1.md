@@ -24,4 +24,8 @@ Voice capture and narrated replay belong to later phases.
 
 The first screen supports email links, freeform skill creation, typed entries and dated history. Room and floor counts stand in for the city. The migration stores a roadmap as ordered room labels, with zero-based room indices on entries. Lighting cycles through freeform rooms after the cap.
 
-Local tests cover the construction rules and PostgreSQL policies. The 30-day policy hides expired rows and blocks restoration. Physical cleanup is still pending. Hosted authentication, roadmap creation, edit and trash controls, the 3D renderer and device validation remain open.
+Local tests cover the construction rules and PostgreSQL policies. The 30-day policy hides expired rows and blocks restoration. Physical cleanup is still pending. End-to-end email sign-in, roadmap creation, edit and trash controls, the 3D renderer and device validation remain open.
+
+## Hosted development · 25 December
+
+Applied migration 20261225091259 to skillscape-dev (Singapore). A rolled-back transaction with two simulated identities verified retry, rename and owner isolation. The security advisor returned no findings. The app key reached Auth settings and email sign-in is enabled. Skill renaming now updates the name in place. The learner confirmed that a new skill and reflection both persisted after a browser refresh.

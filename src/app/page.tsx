@@ -172,6 +172,42 @@ function Journal({ user }: { user: string }) {
                 ))}
               </select>
             </label>
+            <details key={skill.id}>
+              <summary>Rename skill</summary>
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const name = String(
+                    new FormData(e.currentTarget).get("name"),
+                  ).trim();
+                  if (!name) return report("Enter a skill name.");
+                  const panel = e.currentTarget.closest("details");
+                  void run(async () => {
+                    await db
+                      .from("skills")
+                      .update({ name })
+                      .eq("owner_id", user)
+                      .eq("id", skill.id)
+                      .select("id")
+                      .single()
+                      .throwOnError();
+                    await load();
+                    if (panel) panel.open = false;
+                  });
+                }}
+              >
+                <label>
+                  Skill name
+                  <input
+                    name="name"
+                    required
+                    maxLength={100}
+                    defaultValue={skill.name}
+                  />
+                </label>
+                <button>Save name</button>
+              </form>
+            </details>
             <p>
               {city.count} reflections ·{" "}
               {city.rooms.filter((r) => r.ids.length).length} rooms ·{" "}

@@ -14,7 +14,7 @@ insert into auth.users values ('${a}'),('${b}');
 create function auth.uid() returns uuid language sql as $$ select current_setting('app.uid')::uuid $$;
 grant usage on schema auth to authenticated;`);
   await db.exec(
-    readFileSync("supabase/migrations/202612250001_journal.sql", "utf8"),
+    readFileSync("supabase/migrations/20261225091259_journal.sql", "utf8"),
   );
   await db.exec(`set role authenticated; set app.uid='${a}'; insert into worlds default values;
 insert into skills(id,name,plot) values ('${skill}','Rust',0)`);
