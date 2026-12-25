@@ -1,0 +1,26 @@
+{
+  "name": "sarvam-lab",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "node --test lab.test.mjs",
+    "dev": "next dev --webpack -H 127.0.0.1 -p 3044",
+    "build": "next build --webpack"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "lucide-react": "^1.96.0",
+    "next": "^16.5.3",
+    "prettier": "^3.10.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "sarvamai": "^1.1.25",
+    "typescript": "^7.1.2"
+  }
+}

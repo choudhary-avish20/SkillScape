@@ -1,0 +1,30 @@
+# Local planning documents
+/SkillScape-ROADMAP.md
+/SkillScape-PROJECT-CHARTER.md
+
+# Dependencies and build output across prototypes
+node_modules/
+.next/
+out/
+dist/
+.vercel/
+*.tsbuildinfo
+next-env.d.ts
+
+# Local configuration
+.env
+.env.*
+!.env.example
+!.env.*.example
+
+# Tests and diagnostics
+coverage/
+playwright-report/
+test-results/
+*.log
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+.idea/
+*.swp
