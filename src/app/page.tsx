@@ -1,0 +1,237 @@
+"use client";
+import { useEffect, useState } from "react";
+import { client } from "../lib/supabase/client";
+import { construction, type Entry } from "../progress/construction";
+
+export default function Home() {
+  const [user, setUser] = useState<string>();
+  const [message, notify] = useState("");
+  useEffect(() => {
+    if (!client) return;
+    const { data } = client.auth.onAuthStateChange((_, session) => {
+      setUser(session?.user.id);
+      if (session) notify("");
+    });
+    return () => data.subscription.unsubscribe();
+  }, []);
+  return (
+    <main>
+      <header>
+        <strong>SkillScape</strong>
+        {user && (
+          <button onClick={() => client?.auth.signOut()}>Sign out</button>
+        )}
+      </header>
+      {!client ? (
+        <section>
+          <h1>Connect your journal</h1>
+          <p>
+            Add your Supabase project URL and publishable key to .env.local and
+            restart the app. See the README for setup.
+          </p>
+        </section>
+      ) : user ? (
+        <Journal key={user} user={user} />
+      ) : (
+        <section>
+          <small>Practice journal</small>
+          <h1>Your city tells your story.</h1>
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              const email = String(new FormData(e.currentTarget).get("email"));
+              const { error } = await client!.auth.signInWithOtp({
+                email,
+                options: { emailRedirectTo: location.origin },
+              });
+              notify(error?.message ?? "Check your inbox for a sign-in link.");
+            }}
+          >
+            <label>
+              Email
+              <input name="email" type="email" required />
+            </label>
+            <button>Email me a sign-in link</button>
+          </form>
+          <p role="status">{message}</p>
+        </section>
+      )}
+    </main>
+  );
+}
+
+type Skill = {
+  id: string;
+  name: string;
+  plot: number;
+  roadmap: string[] | null;
+};
+function Journal({ user }: { user: string }) {
+  const db = client!;
+  const [skills, setSkills] = useState<Skill[]>([]);
+  const [entries, setEntries] = useState<Entry[]>([]);
+  const [selected, select] = useState("");
+  const [busy, setBusy] = useState(true);
+  const [error, report] = useState("");
+  const [draft, setDraft] = useState("");
+  const [request, setRequest] = useState("");
+  const skill = skills.find((s) => s.id === selected) ?? skills[0];
+  async function load() {
+    const { data } = await db
+      .from("skills")
+      .select("id,name,plot,roadmap")
+      .eq("owner_id", user)
+      .order("plot")
+      .throwOnError();
+    setSkills(data);
+  }
+  async function run(action: () => Promise<void>) {
+    setBusy(true);
+    report("");
+    try {
+      await action();
+    } catch (e) {
+      report((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  useEffect(() => {
+    void run(load);
+  }, [user]);
+  async function history(id: string) {
+    const { data } = await db
+      .from("entries")
+      .select("*")
+      .eq("owner_id", user)
+      .eq("skill_id", id)
+      .is("deleted_at", null)
+      .order("created_at", { ascending: false })
+      .throwOnError();
+    setEntries(data);
+  }
+  useEffect(() => {
+    if (skill) void run(() => history(skill.id));
+  }, [skill?.id]);
+  const city = construction(skill?.id ?? "", entries);
+  return (
+    <>
+      <h1>Practice journal</h1>
+      <p role="alert">{error}</p>
+      <fieldset disabled={busy}>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            const form = e.currentTarget;
+            const name = String(new FormData(form).get("name")).trim();
+            void run(async () => {
+              await db
+                .from("worlds")
+                .upsert({ owner_id: user }, { ignoreDuplicates: true })
+                .throwOnError();
+              const { data } = await db
+                .from("skills")
+                .insert({
+                  owner_id: user,
+                  name,
+                  plot: (skills.at(-1)?.plot ?? -1) + 1,
+                })
+                .select("id")
+                .single()
+                .throwOnError();
+              await load();
+              select(data.id);
+              form.reset();
+            });
+          }}
+        >
+          <label>
+            New skill
+            <input
+              required
+              name="name"
+              maxLength={100}
+              placeholder="e.g. Watercolour"
+            />
+          </label>
+          <button disabled={!!draft}>Add skill</button>
+        </form>
+        {skill && (
+          <section>
+            <label>
+              Current skill
+              <select
+                value={skill.id}
+                disabled={!!draft}
+                onChange={(e) => select(e.target.value)}
+              >
+                {skills.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <p>
+              {city.count} reflections ·{" "}
+              {city.rooms.filter((r) => r.ids.length).length} rooms ·{" "}
+              {city.floors} floors
+            </p>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                const room = skill.roadmap
+                  ? Number(new FormData(e.currentTarget).get("room"))
+                  : null;
+                void run(async () => {
+                  await db
+                    .from("entries")
+                    .upsert(
+                      { id: request, skill_id: skill.id, body: draft, room },
+                      { ignoreDuplicates: true },
+                    )
+                    .throwOnError();
+                  setDraft("");
+                  await history(skill.id);
+                });
+              }}
+            >
+              {skill.roadmap && (
+                <label>
+                  Topic
+                  <select name="room">
+                    {skill.roadmap.map((topic, i) => (
+                      <option key={i} value={i}>
+                        {topic}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              <label>
+                What did you practise?
+                <textarea
+                  required
+                  value={draft}
+                  onChange={(e) => {
+                    setDraft(e.target.value);
+                    setRequest(crypto.randomUUID());
+                  }}
+                />
+              </label>
+              <button disabled={!draft.trim()}>Save reflection</button>
+            </form>
+            {entries
+              .filter((e) => e.skill_id === skill.id)
+              .map((e) => (
+                <article key={e.id}>
+                  <small>{new Date(e.created_at).toLocaleDateString()}</small>
+                  <p>{e.body}</p>
+                </article>
+              ))}
+          </section>
+        )}
+      </fieldset>
+    </>
+  );
+}
