@@ -52,3 +52,11 @@ Choose Follow a curriculum when adding a skill. Enter named units with one topic
 - The first confirmed reflection locks the plan permanently, even after trash or a retry. Renaming and updating the design remain available.
 - A reflection builds its assigned room. Completion is a separate, reversible action attached to a reflection on that topic. Shared rooms preserve each topic's status. Completed units receive gold trim and a completed course gets a rooftop pennant.
 - Supabase migration 20261226073849 passed a rolled-back hosted check for placement, completion and lock enforcement. A 390px Chrome test with mocked API responses covered creation, placement, pre-build editing, journaling, completion, reload and reopening. The learner confirmed the earlier design persisted after refresh. AI syllabus import remains in Phase 2.
+
+## Journal history · 26 December
+
+Use Edit or move on a saved reflection. Text edits keep its date, placement and completion. A move transfers growth using the original date, clears the old topic mark and locks the destination curriculum if construction begins. The learner chooses completion separately at the destination.
+
+Delete asks for confirmation. Each skill has its own Trash. Restore returns the reflection to its original date and placement, preserving its completion mark unless another reflection already marks that topic complete. Freeform rooms compact and curriculum slots stay fixed. The existing Supabase policy prevents access and restoration after 30 days. Physical cleanup remains pending.
+
+A mobile Chrome check with mocked API responses covered failed edits, retry, transfer, cancellation, trash, reload and restoration. A rolled-back transaction on skillscape-dev verified the edited text, destination room and completion mark after restoration. All 12 tests, type checking and production build passed.

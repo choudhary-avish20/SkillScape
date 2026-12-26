@@ -191,3 +191,64 @@ select {
   min-width: 0;
   max-width: 100%;
 }
+.history {
+  margin-top: 32px;
+}
+.journal-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 14px;
+  background: #edf2e7;
+}
+.journal-tabs button {
+  flex: 1;
+  padding: 10px 4px;
+  min-height: 44px;
+  font-size: 15px;
+}
+.journal-tabs [aria-pressed="false"] {
+  background: transparent;
+  color: #205b48;
+}
+.history .remove {
+  color: #9d3824;
+  padding: 10px;
+}
+.history h4 {
+  margin: 8px 0;
+  overflow-wrap: anywhere;
+}
+dialog {
+  width: min(490px, 94vw);
+  padding: clamp(18px, 5vw, 32px);
+  background: #fffefa;
+  border: 1px solid #dce1d6;
+  border-radius: 22px;
+  color: inherit;
+  overflow-wrap: anywhere;
+}
+dialog::backdrop {
+  background: rgb(16 45 38 / 0.52);
+}
+dialog h2 {
+  margin: 0;
+  font: normal 30px Georgia;
+}
+dialog label {
+  display: block;
+  margin-top: 12px;
+}
+dialog textarea {
+  min-height: 155px;
+}
+dialog .danger {
+  background: #973b2a;
+}
+.excerpt {
+  white-space: pre-wrap;
+  max-height: 25vh;
+  overflow: auto;
+  border-left: 3px solid #ceaf8c;
+  padding-left: 12px;
+}

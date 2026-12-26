@@ -5,6 +5,8 @@ const City = dynamic(() => import("../world/City"), { ssr: false });
 import { styles, palettes, type Choice } from "../world/design";
 import { Builder, Progress } from "../journal/PlanControls";
 import type { Topic } from "../journal/plan";
+import { History } from "../journal/History";
+import type { Change } from "../journal/changes";
 import { client } from "../lib/supabase/client";
 import { construction, type Entry } from "../progress/construction";
 
@@ -138,7 +140,6 @@ function Journal({ user }: { user: string }) {
         .from("entries")
         .select("*")
         .eq("owner_id", user)
-        .is("deleted_at", null)
         .order("created_at", { ascending: false })
         .order("id")
         .range(all.length, all.length + 499)
@@ -147,6 +148,38 @@ function Journal({ user }: { user: string }) {
       if (data.length < 500) break;
     }
     setEntries(all);
+  }
+  async function updateEntry(entry: Entry, patch: Change) {
+    setBusy(true);
+    report("");
+    try {
+      let query = db
+        .from("entries")
+        .update(patch)
+        .eq("owner_id", user)
+        .eq("id", entry.id)
+        .eq("skill_id", entry.skill_id)
+        .eq("milestone", entry.milestone);
+      query = entry.deleted_at
+        ? query.eq("deleted_at", entry.deleted_at)
+        : query.is("deleted_at", null);
+      if (entry.topic_id) query = query.eq("topic_id", entry.topic_id);
+      const { data } = await query.select("*").maybeSingle().throwOnError();
+      if (!data)
+        throw Error(
+          "This reflection changed or expired. Refresh to see the latest journal.",
+        );
+      markFresh(undefined);
+      setEntries((rows) => rows.map((e) => (e.id === entry.id ? data : e)));
+      if (data.topic_id)
+        setSkills((list) =>
+          list.map((s) =>
+            s.id === data.skill_id ? { ...s, started: true } : s,
+          ),
+        );
+    } finally {
+      setBusy(false);
+    }
   }
   function add(form: HTMLFormElement, roadmap: Topic[] | null) {
     if (!form.reportValidity() || draft) return;
@@ -414,25 +447,18 @@ function Journal({ user }: { user: string }) {
                       )}
                       <Progress
                         plan={skill.roadmap}
-                        entries={entries.filter((e) => e.skill_id === skill.id)}
+                        entries={entries.filter(
+                          (e) => e.skill_id === skill.id && !e.deleted_at,
+                        )}
                         topic={topic}
                         choose={(id) => {
                           choose(id);
                           setRequest(crypto.randomUUID());
                         }}
                         toggle={(entry) =>
-                          void run(async () => {
-                            const { data } = await db
-                              .from("entries")
-                              .update({ milestone: !entry.milestone })
-                              .eq("id", entry.id)
-                              .select("*")
-                              .single()
-                              .throwOnError();
-                            setEntries((rows) =>
-                              rows.map((e) => (e.id === entry.id ? data : e)),
-                            );
-                          })
+                          void updateEntry(entry, {
+                            milestone: !entry.milestone,
+                          }).catch((e) => report(e.message))
                         }
                       />
                     </>
@@ -498,19 +524,15 @@ function Journal({ user }: { user: string }) {
                   <button disabled={!draft.trim()}>Save reflection</button>
                 </form>
               )}
-              {entries
-                .filter((e) => e.skill_id === skill.id)
-                .map((e) => (
-                  <article key={e.id}>
-                    <small>{new Date(e.created_at).toLocaleDateString()}</small>
-                    {e.topic_id && (
-                      <h4>
-                        {skill.roadmap?.find((t) => t.id === e.topic_id)?.title}
-                      </h4>
-                    )}
-                    <p>{e.body}</p>
-                  </article>
-                ))}
+              {!editing && (
+                <History
+                  key={skill.id}
+                  skill={skill}
+                  skills={skills}
+                  entries={entries}
+                  save={updateEntry}
+                />
+              )}
             </section>
           )}
         </fieldset>

@@ -54,6 +54,26 @@ insert into skills(id,name,plot) values ('${skill}','Rust',0)`);
   await db.exec(save);
   await db.exec(save);
   await assert.rejects(db.exec("update entries set room=1"));
+  await db.exec("begin");
+  await db.exec(`update entries set body='edited' where id='${entry}';
+    update entries set skill_id='${course}', room=8,topic_id='${topic}',milestone=false where id='${entry}';
+    update entries set milestone=true where id='${entry}';
+    update entries set deleted_at=now() where id='${entry}'`);
+  assert.equal(
+    (await db.query("select * from entries where deleted_at is null")).rows
+      .length,
+    0,
+  );
+  await db.exec(`update entries set deleted_at=null where id='${entry}'`);
+  assert.deepEqual(
+    (
+      await db.query(
+        "select skill_id,body,room,milestone from entries where deleted_at is null",
+      )
+    ).rows,
+    [{ skill_id: course, body: "edited", room: 8, milestone: true }],
+  );
+  await db.exec("rollback");
   await db.exec("update skills set design='timber', palette='mist'");
   await db.exec("update skills set name='Renamed'");
   assert.deepEqual(
