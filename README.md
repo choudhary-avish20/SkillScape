@@ -31,3 +31,7 @@ See [Phase 1 decisions and exit test](docs/phase-1.md). Use Node 24 or newer and
 For the journal, apply all SQL files in `supabase/migrations/` in timestamp order to a fresh development Supabase project. Enable email sign-in and allow the local app origin as a redirect. Copy `.env.example` to `.env.local` and fill in the project URL and publishable key. Keep privileged keys out of the browser.
 
 Run `npm run dev` and visit http://localhost:3000. Without credentials the app displays setup instructions. Run `npm run typecheck` and `npm run build` before merging.
+
+## City interface checks
+
+With Chrome installed and `npm run dev` serving http://localhost:3000, run `npm run test:city` in another terminal. The test uses the project hostname from `.env.local` to intercept requests in a fresh browser context. It uses sample skills and reflections and sends no data to Supabase. It does not verify hosted sign-in or cross-account access.

@@ -24,3 +24,14 @@ export function grove(seed: string, version: number) {
     color: next() < 0.5 ? "#387e69" : "#6c9948",
   }));
 }
+
+// Reserve a vacant plot for the landmark without moving existing skills.
+export function citySites(skills: { plot: number }[]) {
+  const used = new Set(skills.map((s) => s.plot));
+  let hall = 5;
+  while (used.has(hall)) hall++;
+  used.add(hall);
+  const vacant: number[] = [];
+  for (let i = 0; vacant.length < 6; i++) if (!used.has(i)) vacant.push(i);
+  return { hall, vacant };
+}

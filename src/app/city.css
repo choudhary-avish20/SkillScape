@@ -1,0 +1,560 @@
+.city-app {
+  --paper: #fffdf3;
+  --forest: #194b40;
+  --outline: #dedecb;
+  max-width: none;
+  padding: 0;
+  font:
+    16px/1.46 ui-rounded,
+    "Avenir Next",
+    system-ui,
+    sans-serif;
+}
+.city-shell {
+  position: relative;
+  height: 100dvh;
+  overflow: hidden;
+  isolation: isolate;
+  background: linear-gradient(#9dd8ec 0%, #c8e9ef 52%, #faebcf);
+  color: var(--forest);
+}
+.sky,
+.city-app .island {
+  position: absolute;
+  inset: 0;
+  background: none;
+  height: auto;
+  border-radius: 0;
+}
+.sky {
+  pointer-events: none;
+  opacity: 0.75;
+}
+.sky i,
+.sky i:before,
+.sky i:after {
+  position: absolute;
+  background: #fffef2;
+  border-radius: 100px;
+}
+.sky i {
+  width: 154px;
+  height: 34px;
+  top: 20%;
+  left: 12%;
+  box-shadow: 0 10px 0 #fff5;
+}
+.sky i:before,
+.sky i:after {
+  content: "";
+  width: 42%;
+  height: 190%;
+  bottom: 0;
+  left: 18%;
+}
+.sky i:after {
+  left: 51%;
+  width: 32%;
+  height: 142%;
+}
+.sky i:nth-child(2) {
+  left: 68%;
+  top: 15%;
+  transform: scale(0.62);
+}
+.sky i:nth-child(3) {
+  left: 85%;
+  top: 62%;
+  transform: scale(1.45);
+}
+.sky i:nth-child(4) {
+  left: 5%;
+  top: 83%;
+  transform: scale(0.75);
+}
+.sky i:nth-child(5) {
+  left: 40%;
+  top: 91%;
+  transform: scale(0.45);
+}
+.city-app .card,
+.city-app .island nav,
+.city-app dialog {
+  background: var(--paper);
+  border: 1px solid #ffffffc9;
+  box-shadow:
+    0 8px 30px #1e49491c,
+    0 3px 0 #20473520,
+    inset 0 -2px #e3decb;
+  border-radius: 22px;
+}
+.city-app button {
+  font-weight: 650;
+  transition:
+    background-color 0.15s,
+    transform 0.15s;
+  min-height: 42px;
+}
+.city-app button:active:not(:disabled) {
+  transform: translateY(1px);
+}
+.city-app button:focus-visible,
+.city-app select:focus-visible,
+.city-app input:focus-visible,
+.city-app textarea:focus-visible {
+  outline: 3px solid #d68422;
+  outline-offset: 2px;
+}
+.city-app .icon,
+.city-app .island nav button,
+.city-app .skill-toggle,
+.city-app .identity,
+.city-app .skill-item,
+.city-app .add,
+.city-app .dock button,
+.city-app .write {
+  color: var(--forest);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+.city-app .icon,
+.city-app .island nav button {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  padding: 0;
+}
+.city-app .icon:not(.card),
+.city-app .island nav button {
+  background: transparent;
+}
+.city-app svg {
+  width: 21px;
+  height: 21px;
+  stroke-width: 2.15;
+  flex-shrink: 0;
+}
+.city-app .icon:hover,
+.city-app .island nav button:hover,
+.city-app .skill-item:hover,
+.city-app .skill-toggle:hover {
+  background: #ecf0dc;
+}
+.city-app .identity,
+.city-app .skill-toggle,
+.city-app .skills,
+.city-app .dock,
+.city-app .sheet,
+.city-app .notice {
+  position: absolute;
+  z-index: 5;
+}
+.city-app .identity {
+  left: 24px;
+  top: 24px;
+  padding: 10px 20px 10px 11px;
+  text-align: left;
+  max-width: min(70%, 340px);
+}
+.identity span,
+.skill-item span {
+  display: grid;
+  place-items: center;
+  border-radius: 15px;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  background: #ffda84;
+  color: #795128;
+}
+.identity svg {
+  width: 26px;
+  height: 26px;
+}
+.identity div,
+.skill-item div {
+  min-width: 0;
+}
+.identity b,
+.identity small,
+.skill-item b,
+.skill-item small {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.identity small {
+  letter-spacing: 0.12em;
+  font-size: 10px;
+  text-transform: uppercase;
+}
+.identity b {
+  font: bold 21px/1.2 Georgia;
+}
+.city-app .skills {
+  left: 24px;
+  top: 112px;
+  max-height: calc(100dvh - 210px);
+  overflow: auto;
+  width: 236px;
+  padding: 12px;
+}
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.city-app .row h2 {
+  margin: 0;
+  font: bold 25px/1.2 Georgia;
+  overflow-wrap: anywhere;
+}
+.skills .row {
+  padding: 0 0 8px 8px;
+}
+.city-app .skill-item {
+  width: 100%;
+  text-align: left;
+  justify-content: flex-start;
+  background: none;
+  padding: 9px 6px;
+}
+.skill-item small {
+  color: #64766b;
+  font-weight: 500;
+  font-size: 13px;
+}
+.skill-item span.brick {
+  background: #fbe2cb;
+  color: #aa4c2b;
+}
+.skill-item span.glass {
+  background: #d4e8ed;
+  color: #286686;
+}
+.skill-item span.timber {
+  background: #dde9bc;
+  color: #477243;
+}
+.city-app .add {
+  background: #f4f0df;
+  border: 1px dashed #b0b59d;
+  width: 100%;
+  margin-top: 9px;
+}
+.city-app .skill-toggle {
+  left: 24px;
+  top: 110px;
+  font-size: 15px;
+  border-radius: 16px;
+}
+.skill-toggle span {
+  background: #f6eac8;
+  border-radius: 12px;
+  padding: 1px 7px;
+}
+.has-sidebar .skill-toggle {
+  display: none;
+}
+.city-app .island nav {
+  right: 24px;
+  left: auto;
+  top: 50%;
+  bottom: auto;
+  transform: translateY(-50%);
+  flex-direction: column;
+  z-index: 4;
+  gap: 3px;
+  padding: 6px;
+  border-radius: 19px;
+}
+.island nav button:last-child {
+  border-top: 1px solid var(--outline);
+}
+.city-app .island .site {
+  border-radius: 50%;
+  background: #fff8d9;
+  color: var(--forest);
+  border: 2px solid #826532;
+  min-height: 36px;
+  width: 36px;
+  height: 36px;
+  font-size: 16px;
+}
+.city-app .island .site[aria-pressed="true"] {
+  background: #ffcf60;
+}
+.city-app .dock {
+  left: 50%;
+  bottom: max(30px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  white-space: nowrap;
+}
+.city-app .dock .primary,
+.city-app .write {
+  background: var(--forest);
+  color: #fffbed;
+  border-radius: 30px;
+  min-height: 56px;
+  padding: 12px 24px;
+  box-shadow:
+    0 4px 0 #0d322c,
+    0 10px 20px #123a382b;
+}
+.city-app .primary:hover,
+.city-app .write:hover {
+  background: #296950;
+}
+.dock .primary svg {
+  color: #ffce6d;
+}
+.city-app .dock .icon {
+  height: 56px;
+  width: 56px;
+  border-radius: 50%;
+}
+.city-app .sheet {
+  right: 20px;
+  top: 20px;
+  bottom: 20px;
+  width: 380px;
+  padding: 22px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.sheet > .row {
+  margin-bottom: 4px;
+}
+.city-app .has-panel .island {
+  right: 400px;
+}
+.city-app .has-sidebar .island {
+  left: 200px;
+}
+.city-app .sheet label,
+.city-app dialog label {
+  display: block;
+  font-size: 14px;
+  font-weight: 650;
+  margin-top: 14px;
+}
+.city-app input,
+.city-app select,
+.city-app textarea {
+  font-weight: 400;
+  font-size: 16px;
+  color: var(--forest);
+  border-color: #d8dacb;
+}
+.sheet .counts,
+.panel-tabs {
+  display: flex;
+  gap: 6px;
+  margin: 20px 0;
+}
+.counts div {
+  flex: 1;
+  text-align: center;
+  font-size: 12px;
+  color: #53695c;
+  padding: 9px 2px;
+  background: #f2efdf;
+  border-radius: 13px;
+}
+.counts b {
+  display: block;
+  font: bold 23px Georgia;
+  color: var(--forest);
+}
+.panel-tabs {
+  gap: 0;
+  border-bottom: 1px solid #dfdfcf;
+}
+.panel-tabs button {
+  background: none;
+  flex: 1;
+  text-transform: capitalize;
+  color: #617568;
+  font-size: 14px;
+  border-radius: 0;
+  padding: 10px 5px;
+  border-bottom: 3px solid transparent;
+}
+.panel-tabs button[aria-pressed="true"] {
+  color: var(--forest);
+  border-color: #df9d37;
+}
+.city-app .write {
+  width: 100%;
+  border-radius: 15px;
+  min-height: 46px;
+  box-shadow: none;
+}
+.city-app .notice {
+  bottom: 10px;
+  left: 12px;
+  right: 12px;
+  margin: auto;
+  max-width: 440px;
+  padding: 14px;
+  color: #8c341d;
+  z-index: 10;
+}
+.city-app .handle {
+  display: none;
+}
+.city-app dialog .row {
+  margin-bottom: 15px;
+}
+.city-app .sheet .actions {
+  margin-top: 14px;
+}
+.city-app .sheet .actions svg {
+  vertical-align: middle;
+}
+.city-app .sheet h3 {
+  overflow-wrap: anywhere;
+}
+.city-app .sheet form[hidden] {
+  display: none;
+}
+@media (max-width: 899px) {
+  .city-app .has-sidebar .island {
+    left: 0;
+  }
+  .city-app .has-panel .island {
+    right: 0;
+    bottom: 48dvh;
+  }
+  .city-app .sheet {
+    inset: auto 0 0;
+    width: auto;
+    height: 48dvh;
+    border-radius: 24px 24px 0 0;
+    padding: 0 20px max(24px, env(safe-area-inset-bottom));
+  }
+  .city-app .sheet.expanded {
+    height: 84dvh;
+  }
+  .city-app .handle {
+    display: block;
+    width: 100%;
+    background: transparent;
+    color: var(--forest);
+    min-height: 30px;
+    padding: 3px;
+    touch-action: none;
+  }
+  .city-app .identity {
+    top: 14px;
+    left: 14px;
+    max-width: calc(100% - 157px);
+    padding: 7px 13px 7px 7px;
+    border-radius: 16px;
+  }
+  .identity span {
+    width: 38px;
+    height: 38px;
+  }
+  .identity b {
+    font-size: 18px;
+  }
+  .city-app .skill-toggle {
+    left: auto;
+    right: 14px;
+    top: 15px;
+    height: 50px;
+    padding: 10px;
+  }
+  .city-app .skills {
+    left: auto;
+    right: 14px;
+    top: 14px;
+    width: min(300px, 94vw);
+    max-height: 75dvh;
+  }
+  .city-app .island nav {
+    top: auto;
+    bottom: 108px;
+    right: 50%;
+    transform: translateX(50%);
+    flex-direction: row;
+    padding: 3px;
+    border-radius: 18px;
+  }
+  .city-app .has-panel .island nav {
+    bottom: 6px;
+  }
+  .city-app .has-panel .identity {
+    display: none;
+  }
+  .island nav button:last-child {
+    border-top: 0;
+    border-left: 1px solid var(--outline);
+  }
+  .city-app dialog[aria-label="Journal entry"] {
+    max-width: 100%;
+    width: 100%;
+    height: 100dvh;
+    max-height: 100dvh;
+    border-radius: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .city-app button {
+    transition: none;
+  }
+}
+.sheet-heading {
+  position: sticky;
+  top: -22px;
+  background: var(--paper);
+  padding: 8px 0;
+  z-index: 1;
+}
+@media (max-width: 899px) {
+  .sheet-heading {
+    top: 0;
+    padding: 0 0 4px;
+  }
+}
+@media (max-height: 590px) and (min-width: 650px) {
+  .city-app .island nav {
+    top: 50%;
+    right: 8px;
+    bottom: auto;
+    transform: translateY(-50%);
+    flex-direction: column;
+  }
+  .city-app .has-panel .island {
+    bottom: 0;
+    right: 44%;
+  }
+  .city-app .sheet,
+  .city-app .sheet.expanded {
+    height: 100%;
+    width: 44%;
+    inset: 0 0 auto auto;
+  }
+  .city-app .handle {
+    display: none;
+  }
+}
+
+.sheet .site-name {
+  margin: 8px 0;
+}
+.sheet .site-name ~ p {
+  font-size: 15px;
+  margin: 5px 0 10px;
+}
+.city-app .sheet .site-name + .choices label {
+  margin-top: 0;
+}

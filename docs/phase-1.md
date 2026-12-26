@@ -60,3 +60,17 @@ Use Edit or move on a saved reflection. Text edits keep its date, placement and 
 Delete asks for confirmation. Each skill has its own Trash. Restore returns the reflection to its original date and placement, preserving its completion mark unless another reflection already marks that topic complete. Freeform rooms compact and curriculum slots stay fixed. The existing Supabase policy prevents access and restoration after 30 days. Physical cleanup remains pending.
 
 A mobile Chrome check with mocked API responses covered failed edits, retry, transfer, cancellation, trash, reload and restoration. A rolled-back transaction on skillscape-dev verified the edited text, destination room and completion mark after restoration. All 12 tests, type checking and production build passed.
+
+## Integrated city · 26 December
+
+The city becomes the home screen. A decorative town hall anchors the island without adding a skill or changing learning progress. Keep saved skill plots in place. Use a collapsible skill list, warm ivory surfaces, forest-green controls and golden highlights for a cozy, playful feel.
+
+Select a skill or building to focus the camera and open its journal, curriculum or design. Use a side panel on desktop and a bottom sheet on phones. Add skills through a guided plan, plot and design flow. Keep typed journaling accessible when 3D is unavailable. Voice and narrated replay remain later phases.
+
+Run the Phase 1 exit test before considering a merge. Merge only when the user explicitly requests it, even if all checks pass.
+
+The clock tower uses an unoccupied plot. Select a skill or building to open the panel. On phones, drag the handle or tap it to expand. Select the city name for settings and sign-out. The name is local to this device and account. The composer keeps a closed draft in memory until the page reloads. Choosing a plot shows a one-floor preview before the saved foundation replaces it.
+
+Run `npm run test:city` with the dev server running for the simulated desktop and mobile journeys. Before phase closure, check real hosted sessions with two accounts, a physical touch device, and whether six-floor buildings obscure their neighbours.
+
+Verified on 26 December with 13 automated tests, TypeScript, a production build and isolated Chrome at 1280 and 390 CSS pixels. The browser checks exercised building selection, draft recovery, a failed save and retry, plot selection, preview, rename, reload, trash and restoration, and curriculum creation on an empty island. These checks use simulated API responses.

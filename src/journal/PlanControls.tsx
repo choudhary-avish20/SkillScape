@@ -167,7 +167,7 @@ export function Builder({
             )
           }
         >
-          {initial.length ? "Save curriculum" : "Add skill"}
+          {initial.length ? "Save curriculum" : "Choose a plot"}
         </button>
         {cancel && (
           <button type="button" onClick={cancel}>

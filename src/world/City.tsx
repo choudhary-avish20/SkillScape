@@ -1,55 +1,74 @@
 "use client";
 import type { Topic } from "../journal/plan";
 import { Canvas, useThree } from "@react-three/fiber";
-import { OrbitControls } from "@react-three/drei";
+import { OrbitControls, Html } from "@react-three/drei";
 import { useState, useMemo, Component, type ReactNode } from "react";
 import { Building, Box } from "./Building";
 import type { Choice } from "./design";
 import { type Entry } from "../progress/construction";
-import { plot, grove } from "./layout";
+import { TownHall, Garden } from "./Landmark";
+import { RotateCcw, RotateCw, Plus, Minus, Scan } from "lucide-react";
+import { MOUSE, TOUCH } from "three";
+import type { OrbitControls as Orbit } from "three-stdlib";
+import { useLayoutEffect, useRef } from "react";
+import { plot, grove, citySites } from "./layout";
 
 type Props = {
   seed: string;
   version: number;
   skills: (Choice & { id: string; plot: number; roadmap?: Topic[] | null })[];
   fresh?: string;
+  focus?: number;
+  placing?: { plot: number; choose: (i: number) => void };
+  sample?: Choice & { id: string; plot: number };
+  reset: () => void;
+
   entries: Entry[];
   active: string;
   pick: (id: string) => void;
 };
-function View({ radius, zoom }: { radius: number; zoom: number }) {
-  const { width, height } = useThree((s) => s.size);
-  return (
-    <OrbitControls
-      makeDefault
-      enableRotate={false}
-      enableZoom={false}
-      enableDamping={false}
-      target={[0, 0.15, 0]}
-      key={zoom + ":" + width + ":" + height + ":" + radius}
-    />
-  );
-}
 function Scene({
   data,
   radius,
   turn,
-  zoom,
+  reset,
+  controls,
 }: {
   data: Props;
   radius: number;
   turn: number;
-  zoom: number;
+  reset: number;
+  controls: React.RefObject<Orbit | null>;
 }) {
   const { width, height } = useThree((s) => s.size);
   const camera = useThree((s) => s.camera);
+  const invalidate = useThree((s) => s.invalidate);
+  const { hall, vacant } = citySites(data.skills);
+  const angle = (turn * Math.PI) / 2;
+  const focus = data.focus;
+  const sites = [{ plot: hall }, ...data.skills];
+  const size = Math.min(width / (radius * 2.3), height / (radius * 2.05));
+  useLayoutEffect(() => {
+    const orbit = controls.current;
+    if (!orbit) return;
+    const { x, z } = focus === undefined ? { x: 0, z: 0 } : plot(focus);
+    const cx = x * Math.cos(angle) + z * Math.sin(angle),
+      cz = z * Math.cos(angle) - x * Math.sin(angle);
+    const y = focus === undefined ? 0.48 : 1.65;
+    camera.position.set(cx + 18, y + 17, cz + 18);
+    camera.zoom =
+      focus === undefined
+        ? size
+        : Math.max(size, Math.min(width / 7, height / 8.5));
+    camera.updateProjectionMatrix();
+    orbit.target.set(cx, y, cz);
+    orbit.update();
+    invalidate();
+  }, [angle, focus, size, width, height, reset, camera, controls, invalidate]);
   const trees = useMemo(
     () => grove(data.seed, data.version),
     [data.seed, data.version],
   );
-  camera.zoom =
-    Math.min(width / (radius * 2.25), height / (radius * 2.12)) * zoom;
-  camera.updateProjectionMatrix();
   return (
     <>
       <hemisphereLight args={["#fff6dc", "#daccbb", 1.8]} />
@@ -63,7 +82,20 @@ function Scene({
         shadow-camera-bottom={-radius}
         shadow-bias={-0.0004}
       />
-      <View radius={radius} zoom={zoom} />
+      <OrbitControls
+        ref={controls}
+        makeDefault
+        enableRotate={false}
+        enableDamping={false}
+        minZoom={size * 0.6}
+        maxZoom={Math.max(size * 4, 120)}
+        mouseButtons={{
+          LEFT: MOUSE.PAN,
+          MIDDLE: MOUSE.DOLLY,
+          RIGHT: MOUSE.PAN,
+        }}
+        touches={{ ONE: TOUCH.PAN, TWO: TOUCH.DOLLY_PAN }}
+      />
       <group rotation={[0, (turn * Math.PI) / 2, 0]}>
         <mesh position={[0, -1.1, 0]}>
           <cylinderGeometry args={[radius, 0.87 * radius, 1.9, 16]} />
@@ -73,17 +105,17 @@ function Scene({
           <cylinderGeometry args={[radius, radius, 0.3, 16]} />
           <meshStandardMaterial color="#a7c967" />
         </mesh>
-        {data.skills.slice(1).map((skill, i) => {
+        {sites.slice(1).map((skill, i) => {
           const a = plot(skill.plot);
           const distance = (b: ReturnType<typeof plot>) =>
             Math.hypot(a.x - b.x, a.z - b.z);
-          const b = data.skills
+          const b = sites
             .slice(0, i + 1)
             .map((s) => plot(s.plot))
             .reduce((best, p) => (distance(p) < distance(best) ? p : best));
           return (
             <group
-              key={skill.id}
+              key={"path" + skill.plot}
               position={[(a.x + b.x) / 2, 0.008, (a.z + b.z) / 2]}
               rotation={[0, Math.atan2(a.x - b.x, a.z - b.z), 0]}
             >
@@ -95,6 +127,55 @@ function Scene({
             </group>
           );
         })}
+        <TownHall index={hall} />
+        {vacant
+          .filter((i) => plot(i).ring * 3.6 < radius - 2)
+          .map((i) =>
+            data.placing ? (
+              <group
+                key={"site" + i}
+                position={[plot(i).x, 0.06, plot(i).z]}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (e.delta < 5) data.placing?.choose(i);
+                }}
+              >
+                <Box
+                  at={[0, 0, 0]}
+                  size={[2.35, 0.08, 2.35]}
+                  tint={data.placing.plot === i ? "#ffbe33" : "#fff4ce"}
+                />
+                <Html center position={[0, 0.28, 0]} zIndexRange={[3, 1]}>
+                  <button
+                    className="site"
+                    aria-pressed={data.placing.plot === i}
+                    aria-label={"Select plot " + (i + 1)}
+                    onClick={() => data.placing?.choose(i)}
+                  >
+                    {i + 1}
+                  </button>
+                </Html>
+              </group>
+            ) : data.sample?.plot === i ? null : (
+              <Garden key={"garden" + i} index={i} />
+            ),
+          )}
+        {data.sample && (
+          <Building
+            skill={data.sample}
+            active
+            pick={() => {}}
+            entries={Array.from({ length: 4 }, (_, i) => ({
+              id: "sample" + i,
+              skill_id: data.sample!.id,
+              created_at: String(i),
+              body: "",
+              room: null,
+              deleted_at: null,
+              milestone: false,
+            }))}
+          />
+        )}
         {trees.map(({ angle, size, color, stone }, i) => (
           <group
             key={i}
@@ -143,7 +224,7 @@ class Guard extends Component<{ children: ReactNode }> {
   }
   render() {
     return this.state.failed ? (
-      <p>City view unavailable. Your journal is ready below.</p>
+      <p>City view unavailable. Use the Skills menu to open your journal.</p>
     ) : (
       this.props.children
     );
@@ -151,9 +232,32 @@ class Guard extends Component<{ children: ReactNode }> {
 }
 export default function City(data: Props) {
   const [turn, rotate] = useState(0);
-  const [zoom, scale] = useState(1);
+  const [reset, home] = useState(0);
+  const controls = useRef<Orbit | null>(null);
+  const { hall, vacant } = citySites(data.skills);
   const radius =
-    3.6 * Math.max(1, ...data.skills.map((s) => plot(s.plot).ring)) + 2.9;
+    3.6 *
+      Math.max(
+        1,
+        ...[
+          hall,
+          ...data.skills.map((s) => s.plot),
+          ...(data.placing ? vacant : []),
+          data.sample?.plot ?? 0,
+        ].map((i) => plot(i).ring),
+      ) +
+    2.9;
+  function zoom(factor: number) {
+    const orbit = controls.current;
+    if (!orbit) return;
+    const cam = orbit.object;
+    cam.zoom = Math.min(
+      orbit.maxZoom,
+      Math.max(orbit.minZoom, cam.zoom * factor),
+    );
+    cam.updateProjectionMatrix();
+    orbit.dispatchEvent({ type: "change", target: orbit });
+  }
   return (
     <div className="island">
       <Guard>
@@ -165,27 +269,37 @@ export default function City(data: Props) {
           camera={{ position: [12, 12, 12], far: 300 }}
           fallback={<p>3D unavailable</p>}
         >
-          <Scene data={data} radius={radius} turn={turn} zoom={zoom} />
+          <Scene
+            data={data}
+            radius={radius}
+            turn={turn}
+            reset={reset}
+            controls={controls}
+          />
         </Canvas>
       </Guard>
       <nav aria-label="City camera">
+        <button aria-label="Zoom in" onClick={() => zoom(1.25)}>
+          <Plus />
+        </button>
+        <button aria-label="Zoom out" onClick={() => zoom(0.8)}>
+          <Minus />
+        </button>
         <button aria-label="Rotate left" onClick={() => rotate(turn - 1)}>
-          ↶
-        </button>
-        <button
-          aria-label="Zoom out"
-          onClick={() => scale(Math.max(0.6, zoom - 0.25))}
-        >
-          −
-        </button>
-        <button
-          aria-label="Zoom in"
-          onClick={() => scale(Math.min(3, zoom + 0.25))}
-        >
-          +
+          <RotateCcw />
         </button>
         <button aria-label="Rotate right" onClick={() => rotate(turn + 1)}>
-          ↷
+          <RotateCw />
+        </button>
+        <button
+          aria-label="Show whole island"
+          onClick={() => {
+            data.reset();
+            rotate(0);
+            home(reset + 1);
+          }}
+        >
+          <Scan />
         </button>
       </nav>
     </div>

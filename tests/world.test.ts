@@ -12,3 +12,14 @@ test("plots retain clearance across rings", () => {
     for (const b of sites.slice(i + 1))
       assert.ok(Math.hypot(a.x - b.x, a.z - b.z) > 3.4);
 });
+import { citySites } from "../src/world/layout.ts";
+test("hall and preview plots never displace saved skills", () => {
+  const skills = [{ plot: 0 }, { plot: 5 }, { plot: 9 }];
+  const { hall, vacant } = citySites(skills);
+  assert.equal(
+    new Set([...skills.map((s) => s.plot), hall, ...vacant]).size,
+    10,
+  );
+  for (const plot of vacant)
+    assert.equal(citySites([...skills, { plot }]).hall, hall);
+});

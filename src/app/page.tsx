@@ -1,4 +1,16 @@
 "use client";
+import { Identity, Sheet, Modal } from "./overlays";
+import {
+  BookOpen,
+  Plus,
+  PanelLeft,
+  House,
+  Building2,
+  Trees,
+  Feather,
+  ArrowLeft,
+} from "lucide-react";
+import { citySites } from "../world/layout";
 import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 const City = dynamic(() => import("../world/City"), { ssr: false });
@@ -22,13 +34,12 @@ export default function Home() {
     return () => data.subscription.unsubscribe();
   }, []);
   return (
-    <main>
-      <header>
-        <strong>SkillScape</strong>
-        {user && (
-          <button onClick={() => client?.auth.signOut()}>Sign out</button>
-        )}
-      </header>
+    <main className={user ? "city-app" : "welcome"}>
+      {!user && (
+        <header>
+          <strong>SkillScape</strong>
+        </header>
+      )}
       {!client ? (
         <section>
           <h1>Connect your journal</h1>
@@ -83,6 +94,16 @@ type Skill = Choice & {
 };
 function Journal({ user }: { user: string }) {
   const db = client!;
+  const [panel, setPanel] = useState<
+    "journal" | "curriculum" | "design" | "new" | null
+  >(null);
+  const [sidebar, setSidebar] = useState(() => window.innerWidth >= 900);
+  const [composing, compose] = useState(false);
+  const [focused, focus] = useState<number>();
+  const [stage, step] = useState(0);
+  const [candidate, plan] = useState<
+    { id: string; name: string; plot: number; roadmap: Topic[] | null } & Choice
+  >();
   const [planned, planMode] = useState(false);
   const [editing, edit] = useState(false);
   const [topicId, choose] = useState("");
@@ -94,6 +115,14 @@ function Journal({ user }: { user: string }) {
   const [busy, setBusy] = useState(true);
   const [error, report] = useState("");
   const [draft, setDraft] = useState("");
+  const [destination, target] = useState<{ skill: string; topic: string }>();
+  const journalSkill =
+    skills.find((s) => s.id === destination?.skill) ??
+    skills.find((s) => s.id === selected) ??
+    skills[0];
+  const journalTopic =
+    journalSkill?.roadmap?.find((t) => t.id === destination?.topic) ??
+    journalSkill?.roadmap?.[0];
   const [request, setRequest] = useState("");
   const skill = skills.find((s) => s.id === selected) ?? skills[0];
   const [world, setWorld] = useState<{
@@ -181,195 +210,437 @@ function Journal({ user }: { user: string }) {
       setBusy(false);
     }
   }
-  function add(form: HTMLFormElement, roadmap: Topic[] | null) {
-    if (!form.reportValidity() || draft) return;
-    const fields = new FormData(form);
-    const name = String(fields.get("name")).trim();
+
+  const topic =
+    skill?.roadmap?.find((t) => t.id === topicId) ?? skill?.roadmap?.[0];
+  const city = construction(skill?.id ?? "", entries);
+  const { vacant } = citySites(skills);
+  function close() {
+    if (busy) return;
+    setPanel(null);
+    previewDesign(undefined);
+    edit(false);
+    report("");
+    focus(undefined);
+    plan(undefined);
+    step(0);
+    planMode(false);
+  }
+  function inspect(s: Skill) {
+    if (busy || editing || panel === "new") return;
+    report("");
+    previewDesign(undefined);
+    select(s.id);
+    choose("");
+    focus(s.plot);
+    setPanel("journal");
+    setSidebar(false);
+  }
+  function begin() {
+    close();
+    setPanel("new");
+    setSidebar(false);
+  }
+  function startJournal() {
+    report("");
+    if (!draft && skill) target({ skill: skill.id, topic: topic?.id ?? "" });
+    compose(true);
+    setSidebar(false);
+  }
+  function prepare(form: HTMLFormElement, roadmap: Topic[] | null) {
+    if (!form.reportValidity()) return;
+    const name = String(new FormData(form).get("name")).trim();
+    if (!name) return report("Enter a skill name.");
+    plan({
+      id: candidate?.id ?? crypto.randomUUID(),
+      name,
+      plot: candidate?.plot ?? vacant[0],
+      roadmap,
+      design: candidate?.design ?? "brick",
+      palette: candidate?.palette ?? "clay",
+    });
+    step(1);
+    report("");
+    focus(undefined);
+  }
+  function create() {
+    if (!candidate) return;
     void run(async () => {
       await db
         .from("worlds")
         .upsert({ owner_id: user }, { ignoreDuplicates: true })
         .throwOnError();
-      const { data } = await db
+      await db
         .from("skills")
-        .insert({
-          owner_id: user,
-          name,
-          roadmap,
-          design: fields.get("design"),
-          palette: fields.get("palette"),
-          plot: (skills.at(-1)?.plot ?? -1) + 1,
-        })
-        .select("id")
-        .single()
+        .insert({ ...candidate, owner_id: user })
         .throwOnError();
       await load();
-      select(data.id);
-      form.reset();
+      select(candidate.id);
+      setPanel("journal");
+      focus(candidate.plot);
+      plan(undefined);
+      step(0);
       planMode(false);
-      form.closest("details")?.removeAttribute("open");
+      choose("");
     });
   }
-  const topic =
-    skill?.roadmap?.find((t) => t.id === topicId) ?? skill?.roadmap?.[0];
-  const city = construction(skill?.id ?? "", entries);
+  const visible =
+    preview && skill
+      ? skills.map((s) => (s.id === skill.id ? { ...s, ...preview } : s))
+      : skills;
+  const placing =
+    stage === 1 && candidate
+      ? {
+          plot: candidate.plot,
+          choose: (plot: number) => plan({ ...candidate, plot }),
+        }
+      : undefined;
   return (
-    <>
-      <h1>{skill?.name ?? "Practice journal"}</h1>
-      {world && skill && (
-        <City
-          seed={world.seed}
-          version={world.generator_version}
-          active={skill.id}
-          entries={entries}
-          fresh={fresh}
-          skills={
-            preview
-              ? skills.map((s) =>
-                  s.id === skill.id ? { ...s, ...preview } : s,
-                )
-              : skills
-          }
-          pick={(id) => {
-            if (!draft && !busy && !preview && !editing) select(id);
-          }}
-        />
-      )}
-      <p role="alert">{error}</p>
-      <fieldset disabled={busy}>
-        {skill && (
-          <div className="designer">
-            <div className="choices">
-              <label>
-                Architecture
-                <select
-                  value={(preview ?? skill).design}
-                  onChange={(e) =>
-                    previewDesign({
-                      design: e.target.value,
-                      palette: (preview ?? skill).palette,
-                    })
-                  }
-                >
-                  <Options options={styles} />
-                </select>
-              </label>
-              <label>
-                Variant
-                <select
-                  value={(preview ?? skill).palette}
-                  onChange={(e) =>
-                    previewDesign({
-                      palette: e.target.value,
-                      design: (preview ?? skill).design,
-                    })
-                  }
-                >
-                  <Options options={palettes} />
-                </select>
-              </label>
-            </div>
-            {preview && (
-              <div className="actions">
+    <div
+      className={
+        "city-shell" +
+        (panel ? " has-panel" : "") +
+        (sidebar ? " has-sidebar" : "")
+      }
+    >
+      <div className="sky" aria-hidden="true">
+        {[0, 1, 2, 3, 4].map((i) => (
+          <i key={i} />
+        ))}
+      </div>
+      <City
+        seed={world?.seed ?? user}
+        version={world?.generator_version ?? 1}
+        skills={visible}
+        entries={entries}
+        active={panel === "new" ? "" : (skill?.id ?? "")}
+        fresh={fresh}
+        focus={focused}
+        reset={() => focus(undefined)}
+        placing={placing}
+        sample={stage === 2 ? candidate : undefined}
+        pick={(id) => {
+          const s = skills.find((s) => s.id === id);
+          if (s) inspect(s);
+        }}
+      />
+      <Identity user={user} logout={() => void db.auth.signOut()} />
+      {!panel && (
+        <>
+          <button
+            className="card skill-toggle"
+            aria-expanded={sidebar}
+            onClick={() => setSidebar(!sidebar)}
+          >
+            <PanelLeft /> Skills <span>{skills.length}</span>
+          </button>
+          {sidebar && (
+            <aside className="skills card" aria-label="My skills">
+              <div className="row">
+                <h2>Skills</h2>
                 <button
-                  onClick={() =>
-                    void run(async () => {
-                      await db
-                        .from("skills")
-                        .update(preview)
-                        .eq("owner_id", user)
-                        .eq("id", skill.id)
-                        .select("id")
-                        .single()
-                        .throwOnError();
-                      setSkills((list) =>
-                        list.map((s) =>
-                          s.id === skill.id ? { ...s, ...preview } : s,
-                        ),
-                      );
-                      previewDesign(undefined);
-                    })
-                  }
+                  className="icon"
+                  aria-label="Collapse skills"
+                  onClick={() => setSidebar(false)}
                 >
-                  Save design
+                  <PanelLeft />
                 </button>
-                <button onClick={() => previewDesign(undefined)}>Cancel</button>
               </div>
-            )}
-            {!city.count && (
-              <small>
-                Save your first reflection to build a room on the foundation.
-              </small>
+              {skills.map((s) => {
+                const Icon =
+                  s.design === "timber"
+                    ? Trees
+                    : s.design === "glass"
+                      ? Building2
+                      : House;
+                const count = entries.filter(
+                  (e) => e.skill_id === s.id && !e.deleted_at,
+                ).length;
+                return (
+                  <button
+                    disabled={busy}
+                    className="skill-item"
+                    key={s.id}
+                    onClick={() => inspect(s)}
+                  >
+                    <span className={s.design}>
+                      <Icon />
+                    </span>
+                    <div>
+                      <b>{s.name}</b>
+                      <small>
+                        {count} {count === 1 ? "reflection" : "reflections"}
+                      </small>
+                    </div>
+                  </button>
+                );
+              })}
+              <button className="add" disabled={busy} onClick={begin}>
+                <Plus /> Add skill
+              </button>
+            </aside>
+          )}
+          <div className="dock">
+            {skills.length ? (
+              <>
+                <button
+                  className="primary"
+                  disabled={busy}
+                  onClick={startJournal}
+                >
+                  <Feather /> {draft ? "Resume reflection" : "Journal entry"}
+                </button>
+                <button
+                  className="card icon"
+                  disabled={busy}
+                  aria-label="Add a skill"
+                  onClick={begin}
+                >
+                  <Plus />
+                </button>
+              </>
+            ) : (
+              <button className="primary" disabled={busy} onClick={begin}>
+                <Plus />
+                Create your first skill
+              </button>
             )}
           </div>
-        )}
-        <fieldset disabled={!!preview}>
-          <fieldset disabled={!!draft || editing}>
-            <details open={!skill}>
-              <summary>Add a skill</summary>
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  if (!planned) add(e.currentTarget, null);
-                }}
+        </>
+      )}
+      {error && !composing && (
+        <div role="alert" className="notice card">
+          {error}
+          <button
+            className="plain"
+            onClick={() => {
+              report("");
+              void run(load);
+            }}
+          >
+            Reload
+          </button>
+        </div>
+      )}
+      {panel === "new" && (
+        <Sheet
+          title={["New skill", "Choose a plot", "Choose a design"][stage]}
+          close={close}
+          busy={busy}
+        >
+          <small>Step {stage + 1} of 3</small>
+          <form
+            hidden={stage !== 0}
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!planned) prepare(e.currentTarget, null);
+            }}
+          >
+            <label>
+              Skill name
+              <input
+                name="name"
+                required
+                maxLength={100}
+                placeholder="e.g. Watercolour"
+              />
+            </label>
+            <label>
+              Learning mode
+              <select
+                value={planned ? "course" : "free"}
+                onChange={(e) => planMode(e.target.value === "course")}
               >
-                <label>
-                  Learning mode
-                  <select
-                    value={planned ? "course" : "free"}
-                    onChange={(e) => planMode(e.target.value === "course")}
-                  >
-                    <option value="free">Explore freely</option>
-                    <option value="course">Follow a curriculum</option>
-                  </select>
-                </label>
-                <label>
-                  New skill
-                  <input
-                    required
-                    name="name"
-                    maxLength={100}
-                    placeholder="e.g. Watercolour"
-                  />
-                </label>
+                <option value="free">Explore freely</option>
+                <option value="course">Follow a curriculum</option>
+              </select>
+            </label>
+            {planned ? (
+              <Builder save={(items, form) => form && prepare(form, items)} />
+            ) : (
+              <button>Choose a plot</button>
+            )}
+          </form>
+          {candidate && stage > 0 && (
+            <>
+              <h3 className="site-name">{candidate.name}</h3>
+              {placing ? (
+                <>
+                  <p>Pick a numbered site on the island or choose one here.</p>
+                  <label>
+                    Plot
+                    <select
+                      value={candidate.plot}
+                      onChange={(e) => placing.choose(+e.target.value)}
+                    >
+                      {vacant.map((i) => (
+                        <option key={i} value={i}>
+                          Plot {i + 1}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </>
+              ) : (
+                <>
+                  <div className="choices">
+                    <label>
+                      Architecture
+                      <select
+                        value={candidate.design}
+                        onChange={(e) =>
+                          plan({ ...candidate, design: e.target.value })
+                        }
+                      >
+                        <Options options={styles} />
+                      </select>
+                    </label>
+                    <label>
+                      Variant
+                      <select
+                        value={candidate.palette}
+                        onChange={(e) =>
+                          plan({ ...candidate, palette: e.target.value })
+                        }
+                      >
+                        <Options options={palettes} />
+                      </select>
+                    </label>
+                  </div>
+                  <p>
+                    Preview only. Your first reflection builds the first room.
+                  </p>
+                </>
+              )}
+              <div className="actions">
+                <button
+                  onClick={() => {
+                    if (stage === 1) {
+                      step(2);
+                      focus(candidate.plot);
+                    } else create();
+                  }}
+                >
+                  {stage === 1 ? "Preview design" : "Create skill"}
+                </button>
+                <button
+                  onClick={() => {
+                    step(stage - 1);
+                    focus(undefined);
+                  }}
+                >
+                  <ArrowLeft size={16} /> Back
+                </button>
+              </div>
+            </>
+          )}
+        </Sheet>
+      )}
+      {skill && panel && panel !== "new" && (
+        <Sheet key={skill.id} title={skill.name} close={close} busy={busy}>
+          <small>
+            {styles[skill.design as keyof typeof styles]} · Plot{" "}
+            {skill.plot + 1}
+          </small>
+          <div className="counts">
+            {[
+              [city.count, "Reflection"],
+              [city.rooms.filter((r) => r.ids.length).length, "Room"],
+              [city.floors, "Floor"],
+            ].map(([n, label]) => (
+              <div key={label}>
+                <b>{n}</b>
+                {label}
+                {n === 1 ? "" : "s"}
+              </div>
+            ))}
+          </div>
+          <div className="panel-tabs">
+            {(["journal", "curriculum", "design"] as const)
+              .filter((t) => t !== "curriculum" || skill.roadmap)
+              .map((t) => (
+                <button
+                  key={t}
+                  disabled={editing}
+                  aria-pressed={panel === t}
+                  onClick={() => {
+                    previewDesign(undefined);
+                    setPanel(t);
+                  }}
+                >
+                  {t}
+                </button>
+              ))}
+          </div>
+          {panel === "design" && (
+            <>
+              <div className="designer">
                 <div className="choices">
                   <label>
-                    Building
-                    <select name="design">
+                    Architecture
+                    <select
+                      value={(preview ?? skill).design}
+                      onChange={(e) =>
+                        previewDesign({
+                          design: e.target.value,
+                          palette: (preview ?? skill).palette,
+                        })
+                      }
+                    >
                       <Options options={styles} />
                     </select>
                   </label>
                   <label>
                     Variant
-                    <select name="palette">
+                    <select
+                      value={(preview ?? skill).palette}
+                      onChange={(e) =>
+                        previewDesign({
+                          palette: e.target.value,
+                          design: (preview ?? skill).design,
+                        })
+                      }
+                    >
                       <Options options={palettes} />
                     </select>
                   </label>
                 </div>
-                {planned ? (
-                  <Builder save={(plan, form) => form && add(form, plan)} />
-                ) : (
-                  <button disabled={!!draft}>Add skill</button>
+                {preview && (
+                  <div className="actions">
+                    <button
+                      onClick={() =>
+                        void run(async () => {
+                          await db
+                            .from("skills")
+                            .update(preview)
+                            .eq("owner_id", user)
+                            .eq("id", skill.id)
+                            .select("id")
+                            .single()
+                            .throwOnError();
+                          setSkills((list) =>
+                            list.map((s) =>
+                              s.id === skill.id ? { ...s, ...preview } : s,
+                            ),
+                          );
+                          previewDesign(undefined);
+                        })
+                      }
+                    >
+                      Save design
+                    </button>
+                    <button onClick={() => previewDesign(undefined)}>
+                      Cancel
+                    </button>
+                  </div>
                 )}
-              </form>
-            </details>
-          </fieldset>
-          {skill && (
-            <section>
-              <label>
-                Current skill
-                <select
-                  value={skill.id}
-                  disabled={!!draft || editing}
-                  onChange={(e) => select(e.target.value)}
-                >
-                  {skills.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
+                {!city.count && (
+                  <small>
+                    Save your first reflection to build a room on the
+                    foundation.
+                  </small>
+                )}
+              </div>
               <details key={`rename:${skill.id}`}>
                 <summary>Rename skill</summary>
                 <form
@@ -406,11 +677,11 @@ function Journal({ user }: { user: string }) {
                   <button>Save name</button>
                 </form>
               </details>
-              <p>
-                {city.count} reflections ·{" "}
-                {city.rooms.filter((r) => r.ids.length).length} rooms ·{" "}
-                {city.floors} floors
-              </p>
+            </>
+          )}
+          {panel === "curriculum" && (
+            <>
+              {" "}
               {skill.roadmap && topic && (
                 <>
                   {editing ? (
@@ -465,78 +736,131 @@ function Journal({ user }: { user: string }) {
                   )}
                 </>
               )}
-              {!editing && (
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    const room = topic?.room ?? null;
-                    void run(async () => {
-                      const { data: inserted } = await db
-                        .from("entries")
-                        .upsert(
-                          {
-                            id: request,
-                            skill_id: skill.id,
-                            body: draft,
-                            room,
-                            topic_id: topic?.id ?? null,
-                          },
-                          { ignoreDuplicates: true },
-                        )
-                        .select("*")
-                        .maybeSingle()
-                        .throwOnError();
-                      if (inserted) {
-                        const reduced = window.matchMedia(
-                          "(prefers-reduced-motion: reduce)",
-                        ).matches;
-                        document.querySelector(".island")?.scrollIntoView({
-                          block: "center",
-                          behavior: "instant",
-                        });
-                        markFresh(reduced ? undefined : inserted.id);
-                        setEntries((rows) => [inserted, ...rows]);
-                        if (topic)
-                          setSkills((list) =>
-                            list.map((s) =>
-                              s.id === skill.id ? { ...s, started: true } : s,
-                            ),
-                          );
-                      } else {
-                        markFresh(undefined);
-                        await load();
-                      }
-                      setDraft("");
-                    });
+            </>
+          )}
+          {!editing && panel !== "design" && (
+            <button className="write" onClick={startJournal}>
+              <BookOpen size={18} />{" "}
+              {draft ? "Resume reflection" : "Add reflection"}
+            </button>
+          )}
+          {panel === "journal" && (
+            <History
+              key={skill.id}
+              skill={skill}
+              skills={skills}
+              entries={entries}
+              save={updateEntry}
+            />
+          )}
+        </Sheet>
+      )}
+      {journalSkill && composing && (
+        <Modal
+          title="Journal entry"
+          busy={busy}
+          close={() => {
+            compose(false);
+            report("");
+          }}
+        >
+          {error && <p role="alert">{error}</p>}
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              const room = journalTopic?.room ?? null;
+              void run(async () => {
+                const { data: inserted } = await db
+                  .from("entries")
+                  .upsert(
+                    {
+                      id: request,
+                      skill_id: journalSkill.id,
+                      body: draft,
+                      room,
+                      topic_id: journalTopic?.id ?? null,
+                    },
+                    { ignoreDuplicates: true },
+                  )
+                  .select("*")
+                  .maybeSingle()
+                  .throwOnError();
+                if (inserted) {
+                  const reduced = window.matchMedia(
+                    "(prefers-reduced-motion: reduce)",
+                  ).matches;
+                  markFresh(reduced ? undefined : inserted.id);
+                  setEntries((rows) => [inserted, ...rows]);
+                  if (journalTopic)
+                    setSkills((list) =>
+                      list.map((s) =>
+                        s.id === journalSkill.id ? { ...s, started: true } : s,
+                      ),
+                    );
+                } else {
+                  markFresh(undefined);
+                  await load();
+                }
+                setDraft("");
+                target(undefined);
+                select(journalSkill.id);
+                choose(journalTopic?.id ?? "");
+                compose(false);
+                setPanel(null);
+                focus(journalSkill.plot);
+                setSidebar(false);
+              });
+            }}
+          >
+            <label>
+              Skill
+              <select
+                value={journalSkill.id}
+                onChange={(e) => {
+                  target({ skill: e.target.value, topic: "" });
+                  setRequest(crypto.randomUUID());
+                }}
+              >
+                {skills.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {journalSkill.roadmap && (
+              <label>
+                Topic
+                <select
+                  value={journalTopic?.id}
+                  onChange={(e) => {
+                    target({ skill: journalSkill.id, topic: e.target.value });
+                    setRequest(crypto.randomUUID());
                   }}
                 >
-                  <label>
-                    What did you practise?
-                    <textarea
-                      required
-                      value={draft}
-                      onChange={(e) => {
-                        setDraft(e.target.value);
-                        setRequest(crypto.randomUUID());
-                      }}
-                    />
-                  </label>
-                  <button disabled={!draft.trim()}>Save reflection</button>
-                </form>
-              )}
-              {!editing && (
-                <History
-                  key={`history:${skill.id}`}
-                  skill={skill}
-                  skills={skills}
-                  entries={entries}
-                  save={updateEntry}
-                />
-              )}
-            </section>
-          )}
-        </fieldset>
-      </fieldset>
-    </>
+                  {journalSkill.roadmap.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.unit} · {t.title}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+            <label>
+              What did you practise?
+              <textarea
+                required
+                value={draft}
+                onChange={(e) => {
+                  setDraft(e.target.value);
+                  setRequest(crypto.randomUUID());
+                }}
+              />
+            </label>
+            <button disabled={!draft.trim()}>Save reflection</button>
+          </form>
+        </Modal>
+      )}
+    </div>
   );
 }
