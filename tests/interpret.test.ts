@@ -56,7 +56,6 @@ test("bound note scope, exact supporting text and real topic identifiers", () =>
   assert.equal(validate(content, note, [skill])[0].room, 5);
   assert.deepEqual(validate({ allocations: [] }, note, [skill]), []);
   for (const invalid of [
-    { progress: "", intention: "maybe" },
     { skill: "s1" },
     { topic: "t9" },
     { evidence: "invented" },
@@ -188,5 +187,57 @@ test("provider errors never echo private input and return a manual fallback", as
     const result = await extract(note, [skill], "fake", send);
     assert.equal(result.usage.outcome, outcome);
     assert.ok(!JSON.stringify(result).includes(note.text));
+  }
+});
+
+test("live Hinglish regression: discard placeholder-only matches and keep the real blocker", () => {
+  const evidence =
+    "Aaj Python loops practice kiye, but nested loops abhi bhi confusing hain.";
+  const sample = {
+    requestId: crypto.randomUUID(),
+    text: evidence + " Guitar nahi bajaya. Kal Rust padhunga.",
+  };
+  const candidates = [
+    skill,
+    { id: "g", name: "Guitar", roadmap: null },
+    { id: "r", name: "Rust", roadmap: null },
+  ];
+  const missing = {
+    topic: "",
+    progress: "None",
+    blocker: "None",
+    intention: "None",
+  };
+  const allocations = [
+    {
+      ...item,
+      evidence,
+      progress: "confusing",
+      blocker: "nested loops abhi bhi confusing hain",
+      intention: "None",
+    },
+    { ...missing, skill: "s1", evidence: "Guitar nahi bajaya." },
+    { ...missing, skill: "s2", evidence: "Kal Rust padhunga." },
+  ];
+  assert.deepEqual(validate({ allocations }, sample, candidates), [
+    {
+      skillId: skill.id,
+      topicId: skill.roadmap[0].id,
+      room: 5,
+      evidence,
+      progress: "",
+      blocker: "nested loops abhi bhi confusing hain",
+      intention: "",
+    },
+  ]);
+  for (const marker of ["None", "n/a", " Null ", "—", ""]) {
+    assert.deepEqual(
+      validate(
+        { allocations: [{ ...item, progress: marker, intention: "Tomorrow" }] },
+        note,
+        [skill],
+      ),
+      [],
+    );
   }
 });

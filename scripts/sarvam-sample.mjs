@@ -23,7 +23,10 @@ const correct =
   result.allocations.length === 1 &&
   result.allocations[0].skillId === "python" &&
   result.allocations[0].topicId === "loops" &&
-  !!result.allocations[0].blocker.trim();
+  result.allocations[0].room === 4 &&
+  /loop|लूप/i.test(result.allocations[0].progress) &&
+  /nested|नेस्टेड/i.test(result.allocations[0].blocker) &&
+  !result.allocations[0].intention;
 console.log({
   model,
   ...result.usage,

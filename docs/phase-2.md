@@ -25,3 +25,11 @@ Migration `20261226140049` adds optional transcript, progress, blocker, intentio
 - Live calibration is separate from automated tests. With approval, `node --env-file=.env.local scripts/sarvam-sample.mjs --live` sends one synthetic note directly through the provider adapter and reports model, tokens, latency and proposed assignments. Check actual credits in the provider dashboard. Never substitute personal journal history for this fixture.
 - 2.2 adds microphone capture and transcript correction. 2.3 connects typed and spoken submissions to automatic interpretation and confirmation. Until then the existing composer saves manually.
 - 2.4 imports a syllabus for review. 2.5 evaluates mixed-skill attribution on 12 labelled cases before enabling general splitting. Target at least 11 exact skill sets and zero invented achievements. 2.6 adds linked summaries and verifies manual recovery during outages.
+
+## 26 December · First live calibration
+
+One synthetic Hinglish note went directly to Sarvam 105B. No personal entries or journal writes were involved. The call took 537 ms and reported 224 input and 126 output tokens. At the [published uncached rates](https://docs.sarvam.ai/api/getting-started/pricing), the estimate is ₹0.00539. The actual account debit was not measured.
+
+The model found Python loops and the unresolved nested-loop blocker. It also allocated a negated guitar activity and a future Rust plan, putting the literal string "None" in their progress and blocker fields. The initial result therefore had one correct skill, two false positives and no missed skills. Python progress contained only "confusing".
+
+Added a contrasting example to the prompt and normalized missing-value markers. Replaying the original response offline now retains only Python and the blocker. The validator leaves the defective progress description blank. The live sample now also checks room placement, progress, blocker specificity and empty intention. A fresh live result is needed to verify the prompt change. Keep Phase 2.2 pending that check.
