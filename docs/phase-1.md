@@ -74,3 +74,16 @@ The clock tower uses an unoccupied plot. Select a skill or building to open the 
 Run `npm run test:city` with the dev server running for the simulated desktop and mobile journeys. Before phase closure, check real hosted sessions with two accounts, a physical touch device, and whether six-floor buildings obscure their neighbours.
 
 Verified on 26 December with 13 automated tests, TypeScript, a production build and isolated Chrome at 1280 and 390 CSS pixels. The browser checks exercised building selection, draft recovery, a failed save and retry, plot selection, preview, rename, reload, trash and restoration, and curriculum creation on an empty island. These checks use simulated API responses.
+
+## Live exit test · 26 December 2026 · Passed
+
+Ran the local Next.js app in Chrome against hosted skillscape-dev using two disposable Supabase Auth accounts. Signed in with the SDK and supplied real sessions to isolated browser contexts. No mocked responses. This run excluded email delivery and physical touch hardware.
+
+- Created a freeform skill and a two-unit curriculum in the browser. Reissued the first save via the SDK with the same entry ID. After renaming and reloading, only the intended skill had one room.
+- Sent a deliberately mismatched room to the hosted database. The database rejected the save, the draft remained available and the curriculum stayed editable. A valid retry built the later unit first and locked the plan.
+- Marked a topic complete, edited the reflection, trashed and restored it. The edit, placement and completion survived reload at 1280 and 390 CSS pixels. A freeform entry moved into the curriculum and back.
+- The second signed-in account opened an empty island. Its queries returned no rows for the first account's worlds, skills or reflections. Its update affected zero rows. The owner’s original text remained intact.
+- Added extra practice through the SDK. Checked 1, 4, 12, 24 and 25 entries at both widths. Fixed roof clipping in the focused camera and rechecked 24 and 25. Entry 25 illuminated a window, keeping 24 rooms and six floors. In this arrangement the adjacent skill remained visible, but the tower partly obscured the town hall.
+- Signed out and removed both temporary accounts. Verified zero remaining fixture users, worlds, skills or entries. All 14 automated tests, type checking and the production build passed.
+
+The phase branch remains separate from main. A merge still requires an explicit user instruction.

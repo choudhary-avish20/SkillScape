@@ -5,13 +5,13 @@ import { OrbitControls, Html } from "@react-three/drei";
 import { useState, useMemo, Component, type ReactNode } from "react";
 import { Building, Box } from "./Building";
 import type { Choice } from "./design";
-import { type Entry } from "../progress/construction";
+import { construction, type Entry } from "../progress/construction";
 import { TownHall, Garden } from "./Landmark";
 import { RotateCcw, RotateCw, Plus, Minus, Scan } from "lucide-react";
 import { MOUSE, TOUCH } from "three";
 import type { OrbitControls as Orbit } from "three-stdlib";
 import { useLayoutEffect, useRef } from "react";
-import { plot, grove, citySites } from "./layout";
+import { plot, grove, citySites, focusFrame } from "./layout";
 
 type Props = {
   seed: string;
@@ -46,6 +46,11 @@ function Scene({
   const { hall, vacant } = citySites(data.skills);
   const angle = (turn * Math.PI) / 2;
   const focus = data.focus;
+  const focusedId = data.skills.find((s) => s.plot === focus)?.id;
+  const floors = useMemo(
+    () => (focusedId ? construction(focusedId, data.entries).floors : 0),
+    [focusedId, data.entries],
+  );
   const sites = [{ plot: hall }, ...data.skills];
   const size = Math.min(width / (radius * 2.3), height / (radius * 2.05));
   useLayoutEffect(() => {
@@ -54,17 +59,26 @@ function Scene({
     const { x, z } = focus === undefined ? { x: 0, z: 0 } : plot(focus);
     const cx = x * Math.cos(angle) + z * Math.sin(angle),
       cz = z * Math.cos(angle) - x * Math.sin(angle);
-    const y = focus === undefined ? 0.48 : 1.65;
+    const frame = focusFrame(floors, width, height);
+    const y = focus === undefined ? 0.48 : frame.targetY;
     camera.position.set(cx + 18, y + 17, cz + 18);
-    camera.zoom =
-      focus === undefined
-        ? size
-        : Math.max(size, Math.min(width / 7, height / 8.5));
+    camera.zoom = focus === undefined ? size : Math.max(size, frame.zoom);
     camera.updateProjectionMatrix();
     orbit.target.set(cx, y, cz);
     orbit.update();
     invalidate();
-  }, [angle, focus, size, width, height, reset, camera, controls, invalidate]);
+  }, [
+    angle,
+    focus,
+    floors,
+    size,
+    width,
+    height,
+    reset,
+    camera,
+    controls,
+    invalidate,
+  ]);
   const trees = useMemo(
     () => grove(data.seed, data.version),
     [data.seed, data.version],

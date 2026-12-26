@@ -35,3 +35,12 @@ export function citySites(skills: { plot: number }[]) {
   for (let i = 0; vacant.length < 6; i++) if (!used.has(i)) vacant.push(i);
   return { hall, vacant };
 }
+
+// Centre taller buildings higher and leave room for the roof and camera toolbar.
+export function focusFrame(floors: number, width: number, height: number) {
+  const rise = Math.max(0, floors - 3);
+  return {
+    targetY: 1.65 + rise * 0.62,
+    zoom: Math.min(width / 7, height / (8.5 + rise * 1.15)),
+  };
+}

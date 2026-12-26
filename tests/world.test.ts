@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { plot, grove } from "../src/world/layout.ts";
+import { plot, grove, citySites, focusFrame } from "../src/world/layout.ts";
 test("stable generator and distinct landscapes", () => {
   assert.deepEqual(grove("a", 1), grove("a", 1));
   assert.notDeepEqual(grove("a", 1), grove("b", 1));
@@ -12,7 +12,6 @@ test("plots retain clearance across rings", () => {
     for (const b of sites.slice(i + 1))
       assert.ok(Math.hypot(a.x - b.x, a.z - b.z) > 3.4);
 });
-import { citySites } from "../src/world/layout.ts";
 test("hall and preview plots never displace saved skills", () => {
   const skills = [{ plot: 0 }, { plot: 5 }, { plot: 9 }];
   const { hall, vacant } = citySites(skills);
@@ -22,4 +21,20 @@ test("hall and preview plots never displace saved skills", () => {
   );
   for (const plot of vacant)
     assert.equal(citySites([...skills, { plot }]).hall, hall);
+});
+test("six-floor focus keeps the rooftop and base clear of phone controls", () => {
+  for (const [width, height] of [
+    [880, 844],
+    [390, 439],
+  ]) {
+    const { targetY, zoom } = focusFrame(6, width, height);
+    // Orthographic view from (18,17,18). Include the tallest pennant and front corner.
+    const elevation = Math.atan2(17, Math.hypot(18, 18));
+    const top = height / 2 - (8.4 - targetY) * Math.cos(elevation) * zoom;
+    const bottom =
+      height / 2 +
+      (targetY * Math.cos(elevation) + 1.7 * Math.sin(elevation)) * zoom;
+    assert.ok(top > 20);
+    assert.ok(bottom < height - 56);
+  }
 });
