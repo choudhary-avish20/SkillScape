@@ -370,7 +370,7 @@ function Journal({ user }: { user: string }) {
                   ))}
                 </select>
               </label>
-              <details key={skill.id}>
+              <details key={`rename:${skill.id}`}>
                 <summary>Rename skill</summary>
                 <form
                   onSubmit={(e) => {
@@ -526,7 +526,7 @@ function Journal({ user }: { user: string }) {
               )}
               {!editing && (
                 <History
-                  key={skill.id}
+                  key={`history:${skill.id}`}
                   skill={skill}
                   skills={skills}
                   entries={entries}
