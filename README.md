@@ -4,7 +4,7 @@ A learning journal where each skill has a building. Saving a reflection grows th
 
 ## Development
 
-Start each phase from the latest `main` on a branch such as `codex/phase-1-journal`. Verify the phase exit test before merging into `main`. Keep the independent `prototyping` archive separate. Never merge it into the application.
+Start each phase from the latest `main` on a branch such as `phase-1-journal`. Verify the phase exit test before merging into `main`. Keep the independent `prototyping` archive separate. Never merge it into the application.
 
 ## Project layout
 
@@ -23,3 +23,15 @@ Start each phase from the latest `main` on a branch such as `codex/phase-1-journ
 | `tests/integration`, `tests/e2e` | Persistence, access control and learner journeys |
 
 Keep unit tests beside the code they exercise. The journal is the source of truth. Animate only after a successful save and reconstruct the same city on reload.
+
+## Run Phase 1
+
+See [Phase 1 decisions and exit test](docs/phase-1.md). Use Node 24 or newer and run `npm ci`. Run `npm test` for the construction rules and an in-memory PostgreSQL policy test. The test supplies a local stand-in for Supabase Auth.
+
+For the journal, apply all SQL files in `supabase/migrations/` in timestamp order to a fresh development Supabase project. Enable email sign-in and allow the local app origin as a redirect. Copy `.env.example` to `.env.local` and fill in the project URL and publishable key. Keep privileged keys out of the browser.
+
+Run `npm run dev` and visit http://localhost:3000. Without credentials the app displays setup instructions. Run `npm run typecheck` and `npm run build` before merging.
+
+## City interface checks
+
+With Chrome installed and `npm run dev` serving http://localhost:3000, run `npm run test:city` in another terminal. The test uses the project hostname from `.env.local` to intercept requests in a fresh browser context. It uses sample skills and reflections and sends no data to Supabase. It does not verify hosted sign-in or cross-account access.

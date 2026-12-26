@@ -1,0 +1,254 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #f4f3ea;
+  color: #193e34;
+  font: 17px/1.55 system-ui;
+}
+main {
+  max-width: 680px;
+  margin: auto;
+  padding: 6vh 24px;
+}
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8vh;
+}
+strong {
+  font-size: 24px;
+  letter-spacing: -1px;
+}
+section {
+  background: #fffefa;
+  border: 1px solid #dce1d6;
+  padding: clamp(20px, 5vw, 42px);
+  border-radius: 24px;
+  margin-top: 24px;
+}
+h1 {
+  font: normal clamp(36px, 7vw, 54px)/1.06 Georgia;
+  margin: 16px 0 32px;
+  letter-spacing: -1px;
+}
+small {
+  color: #88603b;
+  font-weight: 600;
+}
+fieldset {
+  border: none;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+input,
+select,
+textarea,
+button {
+  font: inherit;
+  padding: 12px 16px;
+  border-radius: 12px;
+  border: 1px solid #bccac0;
+}
+input,
+textarea,
+select {
+  display: block;
+  width: 100%;
+  margin: 6px 0 16px;
+  background: white;
+}
+textarea {
+  min-height: 130px;
+}
+button {
+  background: #205b48;
+  color: white;
+  cursor: pointer;
+  border: none;
+}
+button:disabled {
+  opacity: 0.55;
+}
+article {
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid #dce1d6;
+}
+article p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.island {
+  height: clamp(320px, 50vh, 490px);
+  background: linear-gradient(#abe0ed, #e9f7e6);
+  border-radius: 26px;
+  position: relative;
+  overflow: hidden;
+}
+.island nav {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 5px;
+}
+.island button {
+  padding: 0;
+  width: 44px;
+  height: 44px;
+  font-size: 22px;
+}
+h1 {
+  overflow-wrap: anywhere;
+}
+header {
+  margin-bottom: 24px;
+}
+.choices,
+.actions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.choices label {
+  flex: 1 1 130px;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+.choices select {
+  padding: 11px 8px;
+  color: #193e34;
+}
+.designer {
+  margin-bottom: 12px;
+}
+.actions button:last-child {
+  background: transparent;
+  color: #205b48;
+}
+summary {
+  cursor: pointer;
+  font-weight: 600;
+  padding: 10px 0;
+}
+.builder,
+.progress {
+  padding: 16px 0;
+  overflow-wrap: anywhere;
+}
+.unit,
+.progress {
+  padding: 16px;
+  margin: 12px 0;
+  background: #edf2e7;
+  border-radius: 16px;
+}
+.builder p,
+.progress p {
+  font-size: 15px;
+}
+.plain {
+  display: block;
+  color: #205b48;
+  padding: 10px 0;
+  background: transparent;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.blueprint {
+  display: grid;
+  gap: 5px;
+}
+.blueprint div {
+  display: grid;
+  grid-template-columns: 32px repeat(4, 1fr);
+  align-items: center;
+  gap: 5px;
+}
+.blueprint button {
+  padding: 10px 0;
+  background: #d4e7da;
+  color: #184432;
+}
+.blueprint button[aria-pressed="true"] {
+  background: #205b48;
+  color: white;
+}
+progress {
+  width: 100%;
+  accent-color: #205b48;
+}
+.progress h3 {
+  margin: 0 0 8px;
+}
+select {
+  min-width: 0;
+  max-width: 100%;
+}
+.history {
+  margin-top: 32px;
+}
+.journal-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 14px;
+  background: #edf2e7;
+}
+.journal-tabs button {
+  flex: 1;
+  padding: 10px 4px;
+  min-height: 44px;
+  font-size: 15px;
+}
+.journal-tabs [aria-pressed="false"] {
+  background: transparent;
+  color: #205b48;
+}
+.history .remove {
+  color: #9d3824;
+  padding: 10px;
+}
+.history h4 {
+  margin: 8px 0;
+  overflow-wrap: anywhere;
+}
+dialog {
+  width: min(490px, 94vw);
+  padding: clamp(18px, 5vw, 32px);
+  background: #fffefa;
+  border: 1px solid #dce1d6;
+  border-radius: 22px;
+  color: inherit;
+  overflow-wrap: anywhere;
+}
+dialog::backdrop {
+  background: rgb(16 45 38 / 0.52);
+}
+dialog h2 {
+  margin: 0;
+  font: normal 30px Georgia;
+}
+dialog label {
+  display: block;
+  margin-top: 12px;
+}
+dialog textarea {
+  min-height: 155px;
+}
+dialog .danger {
+  background: #973b2a;
+}
+.excerpt {
+  white-space: pre-wrap;
+  max-height: 25vh;
+  overflow: auto;
+  border-left: 3px solid #ceaf8c;
+  padding-left: 12px;
+}
