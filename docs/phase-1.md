@@ -35,3 +35,11 @@ Applied migration 20261225091259 to skillscape-dev (Singapore). A rolled-back tr
 The signed-in journal loads all active entries and uses saved plot numbers for building positions. The world seed controls trees and rocks. Select a building or use the skill list. Drag to pan and use the buttons to zoom and rotate. Drafts lock skill selection until saved or cleared.
 
 Chrome rendered sample buildings with 1 and 25 entries at 800 and 390 CSS pixels. Physical touch, hosted city refresh, multiple designs, growth animation and the final height decision remain open.
+
+## Architecture and construction · 25 December
+
+Choose a brick studio, glass tower or timber hall when adding a skill. Sunrise, Coast and Forest vary the colour, proportions and facade details. Preview changes on the selected building before saving or cancelling. The saved skill ID determines a small width variation, so renames preserve the silhouette.
+
+An inserted entry drops its room onto the plot. When all rooms through the top floor are filled, a roof settles into place until another floor begins. Repeat practice pulses the windows. Reduced motion skips the animation. A duplicate insert reloads history without playing the effect.
+
+Chrome sample checks at 800 and 390 CSS pixels showed all three designs and a fourth brick room landing before the roof. The database test checks a design change followed by a rename. A live account design change and physical touch checks remain open.

@@ -2,111 +2,20 @@
 import { Canvas, useThree } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
 import { useState, useMemo, Component, type ReactNode } from "react";
-import { construction, type Entry } from "../progress/construction";
+import { Building, Box } from "./Building";
+import type { Choice } from "./design";
+import { type Entry } from "../progress/construction";
 import { plot, grove } from "./layout";
 
 type Props = {
   seed: string;
   version: number;
-  skills: { id: string; plot: number }[];
+  skills: (Choice & { id: string; plot: number })[];
+  fresh?: string;
   entries: Entry[];
   active: string;
   pick: (id: string) => void;
 };
-type Triple = [number, number, number];
-function Box({ at, size, tint }: { at: Triple; size: Triple; tint: string }) {
-  return (
-    <mesh position={at} castShadow receiveShadow>
-      <boxGeometry args={size} />
-      <meshStandardMaterial color={tint} />
-    </mesh>
-  );
-}
-function Building({
-  id,
-  index,
-  entries,
-  active,
-  pick,
-}: {
-  id: string;
-  index: number;
-  entries: Entry[];
-  active: boolean;
-  pick: Props["pick"];
-}) {
-  const { x, z } = plot(index);
-  const { rooms } = useMemo(() => construction(id, entries), [id, entries]);
-  return (
-    <group
-      position={[x, 0.12, z]}
-      onClick={(event) => {
-        event.stopPropagation();
-        if (event.delta < 5) pick(id);
-      }}
-    >
-      <Box
-        at={[0, 0, 0]}
-        size={[2.36, 0.18, 2.36]}
-        tint={active ? "#ffd270" : "#eee0bf"}
-      />
-      {rooms.map(({ ids, lights, scaffold }, i) => {
-        const y = Math.floor(i / 4) * 0.94;
-        return (
-          <group
-            key={i}
-            position={[i % 2 ? -0.5 : 0.5, y + 0.09, i % 4 < 2 ? 0.5 : -0.5]}
-          >
-            {ids.length > 0 ? (
-              <>
-                <Box
-                  at={[0, 0.44, 0]}
-                  size={[0.98, 0.88, 0.98]}
-                  tint="#d87552"
-                />
-                <Box
-                  at={[0, 0.91, 0]}
-                  size={[1.02, 0.06, 1.02]}
-                  tint="#614940"
-                />
-                {[0, 1, 2, 3].map((side) => (
-                  <group key={side} rotation={[0, (side * Math.PI) / 2, 0]}>
-                    <Box
-                      at={[0, 0.48, 0.5]}
-                      size={[0.54, 0.46, 0.04]}
-                      tint="#fff1d1"
-                    />
-                    <Box
-                      at={[0, 0.48, 0.53]}
-                      size={[0.41, 0.34, 0.03]}
-                      tint={lights ? "#ffca48" : "#315168"}
-                    />
-                  </group>
-                ))}
-              </>
-            ) : (
-              scaffold && (
-                <>
-                  {[-0.4, 0.4].flatMap((a) =>
-                    [-0.4, 0.4].map((b) => (
-                      <Box
-                        key={a + "," + b}
-                        at={[a, 0.47, b]}
-                        size={[0.09, 0.94, 0.09]}
-                        tint="#95683c"
-                      />
-                    )),
-                  )}
-                  <Box at={[0, 0.9, 0]} size={[1, 0.06, 1]} tint="#b2946a" />
-                </>
-              )
-            )}
-          </group>
-        );
-      })}
-    </group>
-  );
-}
 function View({ radius, zoom }: { radius: number; zoom: number }) {
   const { width, height } = useThree((s) => s.size);
   return (
@@ -214,9 +123,10 @@ function Scene({
         {data.skills.map((s) => (
           <Building
             key={s.id}
-            id={s.id}
+            skill={s}
+            fresh={data.fresh}
             entries={data.entries}
-            index={s.plot}
+
             active={s.id === data.active}
             pick={data.pick}
           />

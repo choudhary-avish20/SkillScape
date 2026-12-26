@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 const City = dynamic(() => import("../world/City"), { ssr: false });
+import { styles, palettes, type Choice } from "../world/design";
 import { client } from "../lib/supabase/client";
 import { construction, type Entry } from "../progress/construction";
 
@@ -62,7 +63,14 @@ export default function Home() {
   );
 }
 
-type Skill = {
+function Options({ options }: { options: Record<string, string> }) {
+  return Object.entries(options).map(([key, label]) => (
+    <option key={key} value={key}>
+      {label}
+    </option>
+  ));
+}
+type Skill = Choice & {
   id: string;
   name: string;
   plot: number;
@@ -70,6 +78,8 @@ type Skill = {
 };
 function Journal({ user }: { user: string }) {
   const db = client!;
+  const [preview, previewDesign] = useState<Choice>();
+  const [fresh, markFresh] = useState<string>();
   const [skills, setSkills] = useState<Skill[]>([]);
   const [entries, setEntries] = useState<Entry[]>([]);
   const [selected, select] = useState("");
@@ -85,7 +95,7 @@ function Journal({ user }: { user: string }) {
   async function load() {
     const { data } = await db
       .from("skills")
-      .select("id,name,plot,roadmap")
+      .select("id,name,plot,roadmap,design,palette")
       .eq("owner_id", user)
       .order("plot")
       .throwOnError();
@@ -142,162 +152,274 @@ function Journal({ user }: { user: string }) {
           version={world.generator_version}
           active={skill.id}
           entries={entries}
-          skills={skills}
+          fresh={fresh}
+          skills={
+            preview
+              ? skills.map((s) =>
+                  s.id === skill.id ? { ...s, ...preview } : s,
+                )
+              : skills
+          }
           pick={(id) => {
-            if (!draft && !busy) select(id);
+            if (!draft && !busy && !preview) select(id);
           }}
         />
       )}
       <p role="alert">{error}</p>
       <fieldset disabled={busy}>
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            const form = e.currentTarget;
-            const name = String(new FormData(form).get("name")).trim();
-            void run(async () => {
-              await db
-                .from("worlds")
-                .upsert({ owner_id: user }, { ignoreDuplicates: true })
-                .throwOnError();
-              const { data } = await db
-                .from("skills")
-                .insert({
-                  owner_id: user,
-                  name,
-                  plot: (skills.at(-1)?.plot ?? -1) + 1,
-                })
-                .select("id")
-                .single()
-                .throwOnError();
-              await load();
-              select(data.id);
-              form.reset();
-            });
-          }}
-        >
-          <label>
-            New skill
-            <input
-              required
-              name="name"
-              maxLength={100}
-              placeholder="e.g. Watercolour"
-            />
-          </label>
-          <button disabled={!!draft}>Add skill</button>
-        </form>
         {skill && (
-          <section>
-            <label>
-              Current skill
-              <select
-                value={skill.id}
-                disabled={!!draft}
-                onChange={(e) => select(e.target.value)}
-              >
-                {skills.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <details key={skill.id}>
-              <summary>Rename skill</summary>
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  const name = String(
-                    new FormData(e.currentTarget).get("name"),
-                  ).trim();
-                  if (!name) return report("Enter a skill name.");
-                  const panel = e.currentTarget.closest("details");
-                  void run(async () => {
-                    await db
-                      .from("skills")
-                      .update({ name })
-                      .eq("owner_id", user)
-                      .eq("id", skill.id)
-                      .select("id")
-                      .single()
-                      .throwOnError();
-                    await load();
-                    if (panel) panel.open = false;
-                  });
-                }}
-              >
-                <label>
-                  Skill name
-                  <input
-                    name="name"
-                    required
-                    maxLength={100}
-                    defaultValue={skill.name}
-                  />
-                </label>
-                <button>Save name</button>
-              </form>
-            </details>
-            <p>
-              {city.count} reflections ·{" "}
-              {city.rooms.filter((r) => r.ids.length).length} rooms ·{" "}
-              {city.floors} floors
-            </p>
+          <div className="designer">
+            <div className="choices">
+              <label>
+                Architecture
+                <select
+                  value={(preview ?? skill).design}
+                  onChange={(e) =>
+                    previewDesign({
+                      design: e.target.value,
+                      palette: (preview ?? skill).palette,
+                    })
+                  }
+                >
+                  <Options options={styles} />
+                </select>
+              </label>
+              <label>
+                Variant
+                <select
+                  value={(preview ?? skill).palette}
+                  onChange={(e) =>
+                    previewDesign({
+                      palette: e.target.value,
+                      design: (preview ?? skill).design,
+                    })
+                  }
+                >
+                  <Options options={palettes} />
+                </select>
+              </label>
+            </div>
+            {preview && (
+              <div className="actions">
+                <button
+                  onClick={() =>
+                    void run(async () => {
+                      await db
+                        .from("skills")
+                        .update(preview)
+                        .eq("owner_id", user)
+                        .eq("id", skill.id)
+                        .select("id")
+                        .single()
+                        .throwOnError();
+                      setSkills((list) =>
+                        list.map((s) =>
+                          s.id === skill.id ? { ...s, ...preview } : s,
+                        ),
+                      );
+                      previewDesign(undefined);
+                    })
+                  }
+                >
+                  Save design
+                </button>
+                <button onClick={() => previewDesign(undefined)}>Cancel</button>
+              </div>
+            )}
+            {!city.count && (
+              <small>
+                Save your first reflection to build a room on the foundation.
+              </small>
+            )}
+          </div>
+        )}
+        <fieldset disabled={!!preview}>
+          <details open={!skill}>
+            <summary>Add a skill</summary>
             <form
               onSubmit={(e) => {
                 e.preventDefault();
-                const room = skill.roadmap
-                  ? Number(new FormData(e.currentTarget).get("room"))
-                  : null;
+                const form = e.currentTarget;
+                const fields = new FormData(form);
+                const name = String(fields.get("name")).trim();
                 void run(async () => {
                   await db
-                    .from("entries")
-                    .upsert(
-                      { id: request, skill_id: skill.id, body: draft, room },
-                      { ignoreDuplicates: true },
-                    )
+                    .from("worlds")
+                    .upsert({ owner_id: user }, { ignoreDuplicates: true })
                     .throwOnError();
-                  setDraft("");
-                  await history();
+                  const { data } = await db
+                    .from("skills")
+                    .insert({
+                      owner_id: user,
+                      name,
+                      design: fields.get("design"),
+                      palette: fields.get("palette"),
+                      plot: (skills.at(-1)?.plot ?? -1) + 1,
+                    })
+                    .select("id")
+                    .single()
+                    .throwOnError();
+                  await load();
+                  select(data.id);
+                  form.reset();
                 });
               }}
             >
-              {skill.roadmap && (
-                <label>
-                  Topic
-                  <select name="room">
-                    {skill.roadmap.map((topic, i) => (
-                      <option key={i} value={i}>
-                        {topic}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              )}
               <label>
-                What did you practise?
-                <textarea
+                New skill
+                <input
                   required
-                  value={draft}
-                  onChange={(e) => {
-                    setDraft(e.target.value);
-                    setRequest(crypto.randomUUID());
-                  }}
+                  name="name"
+                  maxLength={100}
+                  placeholder="e.g. Watercolour"
                 />
               </label>
-              <button disabled={!draft.trim()}>Save reflection</button>
+              <div className="choices">
+                <label>
+                  Building
+                  <select name="design">
+                    <Options options={styles} />
+                  </select>
+                </label>
+                <label>
+                  Variant
+                  <select name="palette">
+                    <Options options={palettes} />
+                  </select>
+                </label>
+              </div>
+              <button disabled={!!draft}>Add skill</button>
             </form>
-            {entries
-              .filter((e) => e.skill_id === skill.id)
-              .map((e) => (
-                <article key={e.id}>
-                  <small>{new Date(e.created_at).toLocaleDateString()}</small>
-                  <p>{e.body}</p>
-                </article>
-              ))}
-          </section>
-        )}
+          </details>
+          {skill && (
+            <section>
+              <label>
+                Current skill
+                <select
+                  value={skill.id}
+                  disabled={!!draft}
+                  onChange={(e) => select(e.target.value)}
+                >
+                  {skills.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <details key={skill.id}>
+                <summary>Rename skill</summary>
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const name = String(
+                      new FormData(e.currentTarget).get("name"),
+                    ).trim();
+                    if (!name) return report("Enter a skill name.");
+                    const panel = e.currentTarget.closest("details");
+                    void run(async () => {
+                      await db
+                        .from("skills")
+                        .update({ name })
+                        .eq("owner_id", user)
+                        .eq("id", skill.id)
+                        .select("id")
+                        .single()
+                        .throwOnError();
+                      await load();
+                      if (panel) panel.open = false;
+                    });
+                  }}
+                >
+                  <label>
+                    Skill name
+                    <input
+                      name="name"
+                      required
+                      maxLength={100}
+                      defaultValue={skill.name}
+                    />
+                  </label>
+                  <button>Save name</button>
+                </form>
+              </details>
+              <p>
+                {city.count} reflections ·{" "}
+                {city.rooms.filter((r) => r.ids.length).length} rooms ·{" "}
+                {city.floors} floors
+              </p>
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const room = skill.roadmap
+                    ? Number(new FormData(e.currentTarget).get("room"))
+                    : null;
+                  void run(async () => {
+                    const { data: inserted } = await db
+                      .from("entries")
+                      .upsert(
+                        { id: request, skill_id: skill.id, body: draft, room },
+                        { ignoreDuplicates: true },
+                      )
+                      .select("*")
+                      .maybeSingle()
+                      .throwOnError();
+                    if (inserted) {
+                      const reduced = window.matchMedia(
+                        "(prefers-reduced-motion: reduce)",
+                      ).matches;
+                      document
+                        .querySelector(".island")
+                        ?.scrollIntoView({
+                          block: "center",
+                          behavior: "instant",
+                        });
+                      markFresh(reduced ? undefined : inserted.id);
+                      setEntries((rows) => [inserted, ...rows]);
+                    } else {
+                      markFresh(undefined);
+                      await history();
+                    }
+                    setDraft("");
+                  });
+                }}
+              >
+                {skill.roadmap && (
+                  <label>
+                    Topic
+                    <select name="room">
+                      {skill.roadmap.map((topic, i) => (
+                        <option key={i} value={i}>
+                          {topic}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+                <label>
+                  What did you practise?
+                  <textarea
+                    required
+                    value={draft}
+                    onChange={(e) => {
+                      setDraft(e.target.value);
+                      setRequest(crypto.randomUUID());
+                    }}
+                  />
+                </label>
+                <button disabled={!draft.trim()}>Save reflection</button>
+              </form>
+              {entries
+                .filter((e) => e.skill_id === skill.id)
+                .map((e) => (
+                  <article key={e.id}>
+                    <small>{new Date(e.created_at).toLocaleDateString()}</small>
+                    <p>{e.body}</p>
+                  </article>
+                ))}
+            </section>
+          )}
+        </fieldset>
       </fieldset>
     </>
   );

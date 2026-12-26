@@ -109,3 +109,31 @@ h1 {
 header {
   margin-bottom: 24px;
 }
+.choices,
+.actions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.choices label {
+  flex: 1 1 130px;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+.choices select {
+  padding: 11px 8px;
+  color: #193e34;
+}
+.designer {
+  margin-bottom: 12px;
+}
+.actions button:last-child {
+  background: transparent;
+  color: #205b48;
+}
+summary {
+  cursor: pointer;
+  font-weight: 600;
+  padding: 10px 0;
+}

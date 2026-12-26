@@ -22,7 +22,12 @@ insert into skills(id,name,plot) values ('${skill}','Rust',0)`);
   await db.exec(save);
   await db.exec(save);
   await assert.rejects(db.exec("update entries set room=1"));
+  await db.exec("update skills set design='timber', palette='mist'");
   await db.exec("update skills set name='Renamed'");
+  assert.deepEqual(
+    (await db.query("select plot, design, palette from skills")).rows,
+    [{ plot: 0, design: "timber", palette: "mist" }],
+  );
   const read = async () => (await db.query("select body from entries")).rows;
   assert.deepEqual(await read(), [{ body: "original" }]);
   await db.exec(
