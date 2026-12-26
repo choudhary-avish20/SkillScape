@@ -3,6 +3,8 @@ import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 const City = dynamic(() => import("../world/City"), { ssr: false });
 import { styles, palettes, type Choice } from "../world/design";
+import { Builder, Progress } from "../journal/PlanControls";
+import type { Topic } from "../journal/plan";
 import { client } from "../lib/supabase/client";
 import { construction, type Entry } from "../progress/construction";
 
@@ -74,10 +76,14 @@ type Skill = Choice & {
   id: string;
   name: string;
   plot: number;
-  roadmap: string[] | null;
+  roadmap: Topic[] | null;
+  started: boolean;
 };
 function Journal({ user }: { user: string }) {
   const db = client!;
+  const [planned, planMode] = useState(false);
+  const [editing, edit] = useState(false);
+  const [topicId, choose] = useState("");
   const [preview, previewDesign] = useState<Choice>();
   const [fresh, markFresh] = useState<string>();
   const [skills, setSkills] = useState<Skill[]>([]);
@@ -95,7 +101,7 @@ function Journal({ user }: { user: string }) {
   async function load() {
     const { data } = await db
       .from("skills")
-      .select("id,name,plot,roadmap,design,palette")
+      .select("id,name,plot,roadmap,design,palette,started")
       .eq("owner_id", user)
       .order("plot")
       .throwOnError();
@@ -142,6 +148,37 @@ function Journal({ user }: { user: string }) {
     }
     setEntries(all);
   }
+  function add(form: HTMLFormElement, roadmap: Topic[] | null) {
+    if (!form.reportValidity() || draft) return;
+    const fields = new FormData(form);
+    const name = String(fields.get("name")).trim();
+    void run(async () => {
+      await db
+        .from("worlds")
+        .upsert({ owner_id: user }, { ignoreDuplicates: true })
+        .throwOnError();
+      const { data } = await db
+        .from("skills")
+        .insert({
+          owner_id: user,
+          name,
+          roadmap,
+          design: fields.get("design"),
+          palette: fields.get("palette"),
+          plot: (skills.at(-1)?.plot ?? -1) + 1,
+        })
+        .select("id")
+        .single()
+        .throwOnError();
+      await load();
+      select(data.id);
+      form.reset();
+      planMode(false);
+      form.closest("details")?.removeAttribute("open");
+    });
+  }
+  const topic =
+    skill?.roadmap?.find((t) => t.id === topicId) ?? skill?.roadmap?.[0];
   const city = construction(skill?.id ?? "", entries);
   return (
     <>
@@ -161,7 +198,7 @@ function Journal({ user }: { user: string }) {
               : skills
           }
           pick={(id) => {
-            if (!draft && !busy && !preview) select(id);
+            if (!draft && !busy && !preview && !editing) select(id);
           }}
         />
       )}
@@ -234,70 +271,63 @@ function Journal({ user }: { user: string }) {
           </div>
         )}
         <fieldset disabled={!!preview}>
-          <details open={!skill}>
-            <summary>Add a skill</summary>
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                const form = e.currentTarget;
-                const fields = new FormData(form);
-                const name = String(fields.get("name")).trim();
-                void run(async () => {
-                  await db
-                    .from("worlds")
-                    .upsert({ owner_id: user }, { ignoreDuplicates: true })
-                    .throwOnError();
-                  const { data } = await db
-                    .from("skills")
-                    .insert({
-                      owner_id: user,
-                      name,
-                      design: fields.get("design"),
-                      palette: fields.get("palette"),
-                      plot: (skills.at(-1)?.plot ?? -1) + 1,
-                    })
-                    .select("id")
-                    .single()
-                    .throwOnError();
-                  await load();
-                  select(data.id);
-                  form.reset();
-                });
-              }}
-            >
-              <label>
-                New skill
-                <input
-                  required
-                  name="name"
-                  maxLength={100}
-                  placeholder="e.g. Watercolour"
-                />
-              </label>
-              <div className="choices">
+          <fieldset disabled={!!draft || editing}>
+            <details open={!skill}>
+              <summary>Add a skill</summary>
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (!planned) add(e.currentTarget, null);
+                }}
+              >
                 <label>
-                  Building
-                  <select name="design">
-                    <Options options={styles} />
+                  Learning mode
+                  <select
+                    value={planned ? "course" : "free"}
+                    onChange={(e) => planMode(e.target.value === "course")}
+                  >
+                    <option value="free">Explore freely</option>
+                    <option value="course">Follow a curriculum</option>
                   </select>
                 </label>
                 <label>
-                  Variant
-                  <select name="palette">
-                    <Options options={palettes} />
-                  </select>
+                  New skill
+                  <input
+                    required
+                    name="name"
+                    maxLength={100}
+                    placeholder="e.g. Watercolour"
+                  />
                 </label>
-              </div>
-              <button disabled={!!draft}>Add skill</button>
-            </form>
-          </details>
+                <div className="choices">
+                  <label>
+                    Building
+                    <select name="design">
+                      <Options options={styles} />
+                    </select>
+                  </label>
+                  <label>
+                    Variant
+                    <select name="palette">
+                      <Options options={palettes} />
+                    </select>
+                  </label>
+                </div>
+                {planned ? (
+                  <Builder save={(plan, form) => form && add(form, plan)} />
+                ) : (
+                  <button disabled={!!draft}>Add skill</button>
+                )}
+              </form>
+            </details>
+          </fieldset>
           {skill && (
             <section>
               <label>
                 Current skill
                 <select
                   value={skill.id}
-                  disabled={!!draft}
+                  disabled={!!draft || editing}
                   onChange={(e) => select(e.target.value)}
                 >
                   {skills.map((s) => (
@@ -348,72 +378,136 @@ function Journal({ user }: { user: string }) {
                 {city.rooms.filter((r) => r.ids.length).length} rooms ·{" "}
                 {city.floors} floors
               </p>
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  const room = skill.roadmap
-                    ? Number(new FormData(e.currentTarget).get("room"))
-                    : null;
-                  void run(async () => {
-                    const { data: inserted } = await db
-                      .from("entries")
-                      .upsert(
-                        { id: request, skill_id: skill.id, body: draft, room },
-                        { ignoreDuplicates: true },
-                      )
-                      .select("*")
-                      .maybeSingle()
-                      .throwOnError();
-                    if (inserted) {
-                      const reduced = window.matchMedia(
-                        "(prefers-reduced-motion: reduce)",
-                      ).matches;
-                      document
-                        .querySelector(".island")
-                        ?.scrollIntoView({
+              {skill.roadmap && topic && (
+                <>
+                  {editing ? (
+                    <Builder
+                      initial={skill.roadmap}
+                      cancel={() => edit(false)}
+                      save={(roadmap) =>
+                        void run(async () => {
+                          await db
+                            .from("skills")
+                            .update({ roadmap })
+                            .eq("id", skill.id)
+                            .eq("started", false)
+                            .select("id")
+                            .single()
+                            .throwOnError();
+                          await load();
+                          edit(false);
+                        })
+                      }
+                    />
+                  ) : (
+                    <>
+                      {skill.started ? (
+                        <small>Curriculum locked after first reflection</small>
+                      ) : (
+                        <button
+                          type="button"
+                          disabled={!!draft}
+                          onClick={() => edit(true)}
+                        >
+                          Edit curriculum
+                        </button>
+                      )}
+                      <Progress
+                        plan={skill.roadmap}
+                        entries={entries.filter((e) => e.skill_id === skill.id)}
+                        topic={topic}
+                        choose={(id) => {
+                          choose(id);
+                          setRequest(crypto.randomUUID());
+                        }}
+                        toggle={(entry) =>
+                          void run(async () => {
+                            const { data } = await db
+                              .from("entries")
+                              .update({ milestone: !entry.milestone })
+                              .eq("id", entry.id)
+                              .select("*")
+                              .single()
+                              .throwOnError();
+                            setEntries((rows) =>
+                              rows.map((e) => (e.id === entry.id ? data : e)),
+                            );
+                          })
+                        }
+                      />
+                    </>
+                  )}
+                </>
+              )}
+              {!editing && (
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const room = topic?.room ?? null;
+                    void run(async () => {
+                      const { data: inserted } = await db
+                        .from("entries")
+                        .upsert(
+                          {
+                            id: request,
+                            skill_id: skill.id,
+                            body: draft,
+                            room,
+                            topic_id: topic?.id ?? null,
+                          },
+                          { ignoreDuplicates: true },
+                        )
+                        .select("*")
+                        .maybeSingle()
+                        .throwOnError();
+                      if (inserted) {
+                        const reduced = window.matchMedia(
+                          "(prefers-reduced-motion: reduce)",
+                        ).matches;
+                        document.querySelector(".island")?.scrollIntoView({
                           block: "center",
                           behavior: "instant",
                         });
-                      markFresh(reduced ? undefined : inserted.id);
-                      setEntries((rows) => [inserted, ...rows]);
-                    } else {
-                      markFresh(undefined);
-                      await history();
-                    }
-                    setDraft("");
-                  });
-                }}
-              >
-                {skill.roadmap && (
+                        markFresh(reduced ? undefined : inserted.id);
+                        setEntries((rows) => [inserted, ...rows]);
+                        if (topic)
+                          setSkills((list) =>
+                            list.map((s) =>
+                              s.id === skill.id ? { ...s, started: true } : s,
+                            ),
+                          );
+                      } else {
+                        markFresh(undefined);
+                        await load();
+                      }
+                      setDraft("");
+                    });
+                  }}
+                >
                   <label>
-                    Topic
-                    <select name="room">
-                      {skill.roadmap.map((topic, i) => (
-                        <option key={i} value={i}>
-                          {topic}
-                        </option>
-                      ))}
-                    </select>
+                    What did you practise?
+                    <textarea
+                      required
+                      value={draft}
+                      onChange={(e) => {
+                        setDraft(e.target.value);
+                        setRequest(crypto.randomUUID());
+                      }}
+                    />
                   </label>
-                )}
-                <label>
-                  What did you practise?
-                  <textarea
-                    required
-                    value={draft}
-                    onChange={(e) => {
-                      setDraft(e.target.value);
-                      setRequest(crypto.randomUUID());
-                    }}
-                  />
-                </label>
-                <button disabled={!draft.trim()}>Save reflection</button>
-              </form>
+                  <button disabled={!draft.trim()}>Save reflection</button>
+                </form>
+              )}
               {entries
                 .filter((e) => e.skill_id === skill.id)
                 .map((e) => (
                   <article key={e.id}>
                     <small>{new Date(e.created_at).toLocaleDateString()}</small>
+                    {e.topic_id && (
+                      <h4>
+                        {skill.roadmap?.find((t) => t.id === e.topic_id)?.title}
+                      </h4>
+                    )}
                     <p>{e.body}</p>
                   </article>
                 ))}

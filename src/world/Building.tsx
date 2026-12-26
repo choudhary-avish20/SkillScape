@@ -1,3 +1,4 @@
+import { achievement, type Topic } from "../journal/plan";
 import { useMemo, useRef, type ReactNode } from "react";
 import { useFrame } from "@react-three/fiber";
 import type { Group } from "three";
@@ -166,7 +167,7 @@ export function Building({
   pick,
   fresh,
 }: {
-  skill: Choice & { id: string; plot: number };
+  skill: Choice & { id: string; plot: number; roadmap?: Topic[] | null };
   entries: Entry[];
   active: boolean;
   pick: (id: string) => void;
@@ -179,7 +180,20 @@ export function Building({
     () => construction(id, entries),
     [id, entries],
   );
-  const complete = rooms.length > 0 && rooms.every((r) => r.ids.length);
+  const plan = skill.roadmap ?? [];
+  const done = new Set(
+    entries
+      .filter(
+        (e) => e.skill_id === id && e.milestone && e.topic_id && !e.deleted_at,
+      )
+      .map((e) => e.topic_id!),
+  );
+  const rewards = achievement(plan, done);
+  const decorated = new Set(
+    plan.filter((t) => rewards.finished.includes(t.unit)).map((t) => t.room),
+  );
+  const complete =
+    rooms.length > 0 && (rooms.every((r) => r.ids.length) || rewards.complete);
   return (
     <group
       position={[x, 0.12, z]}
@@ -208,6 +222,13 @@ export function Building({
             >
               {last ? (
                 <Arrival play={play && !lights}>
+                  {decorated.has(i) && (
+                    <Box
+                      at={[0, 0.92, 0]}
+                      size={[1.09, 0.085, 1.09]}
+                      tint="#ffc533"
+                    />
+                  )}
                   <Room look={l} lights={lights} flash={play && !!lights} />
                 </Arrival>
               ) : (
@@ -237,6 +258,20 @@ export function Building({
               play={!!fresh && rooms.some((r) => r.ids[0] === fresh)}
             >
               <Roof look={l} />
+              {rewards.complete && (
+                <>
+                  <Box
+                    at={[0, 1, 0]}
+                    size={[0.065, 1.55, 0.065]}
+                    tint="#70492a"
+                  />
+                  <Box
+                    at={[0.36, 1.57, 0]}
+                    size={[0.7, 0.4, 0.08]}
+                    tint="#ffb51b"
+                  />
+                </>
+              )}
             </Arrival>
           </group>
         )}

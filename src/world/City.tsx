@@ -1,4 +1,5 @@
 "use client";
+import type { Topic } from "../journal/plan";
 import { Canvas, useThree } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
 import { useState, useMemo, Component, type ReactNode } from "react";
@@ -10,7 +11,7 @@ import { plot, grove } from "./layout";
 type Props = {
   seed: string;
   version: number;
-  skills: (Choice & { id: string; plot: number })[];
+  skills: (Choice & { id: string; plot: number; roadmap?: Topic[] | null })[];
   fresh?: string;
   entries: Entry[];
   active: string;

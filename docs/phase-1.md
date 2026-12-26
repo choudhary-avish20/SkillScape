@@ -43,3 +43,12 @@ Choose a brick studio, glass tower or timber hall when adding a skill. Sunrise, 
 An inserted entry drops its room onto the plot. When all rooms through the top floor are filled, a roof settles into place until another floor begins. Repeat practice pulses the windows. Reduced motion skips the animation. A duplicate insert reloads history without playing the effect.
 
 Chrome sample checks at 800 and 390 CSS pixels showed all three designs and a fourth brick room landing before the roof. The database test checks a design change followed by a rename. A live account design change and physical touch checks remain open.
+
+## Curriculum skills · 26 December
+
+Choose Follow a curriculum when adding a skill. Enter named units with one topic per line. The blueprint shows how many topics share each room. Move topics individually before saving. Editing topic lists resets the grouping.
+
+- Up to six units get a floor each, with spare floors assigned to dense units. Longer plans group consecutive topics across 24 rooms. Manual placement can span any of the six floors.
+- The first confirmed reflection locks the plan permanently, even after trash or a retry. Renaming and updating the design remain available.
+- A reflection builds its assigned room. Completion is a separate, reversible action attached to a reflection on that topic. Shared rooms preserve each topic's status. Completed units receive gold trim and a completed course gets a rooftop pennant.
+- Supabase migration 20261226073849 passed a rolled-back hosted check for placement, completion and lock enforcement. A 390px Chrome test with mocked API responses covered creation, placement, pre-build editing, journaling, completion, reload and reopening. The learner confirmed the earlier design persisted after refresh. AI syllabus import remains in Phase 2.

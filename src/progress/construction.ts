@@ -1,6 +1,7 @@
 export type Entry = {
   id: string;
   skill_id: string;
+  topic_id?: string | null;
   created_at: string;
   deleted_at: string | null;
   room: number | null;

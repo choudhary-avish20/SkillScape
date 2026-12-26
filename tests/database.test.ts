@@ -16,8 +16,40 @@ grant usage on schema auth to authenticated;`);
   await db.exec(
     readFileSync("supabase/migrations/20261225091259_journal.sql", "utf8"),
   );
+  await db.exec(
+    readFileSync("supabase/migrations/20261226073849_curriculum.sql", "utf8"),
+  );
   await db.exec(`set role authenticated; set app.uid='${a}'; insert into worlds default values;
 insert into skills(id,name,plot) values ('${skill}','Rust',0)`);
+  const course = crypto.randomUUID(),
+    topic = crypto.randomUUID();
+  const plan = JSON.stringify([
+    { id: topic, unit: "Basics", title: "Types", room: 8 },
+  ]);
+  await db.exec(`insert into skills(id,name,plot,roadmap) values ('${course}','Python',1,'${plan}');
+  update skills set roadmap=replace(roadmap::text,'Types','Loops')::jsonb where id='${course}'`);
+  const add = (room: number) =>
+    db.exec(
+      `insert into entries(id,skill_id,body,topic_id,room) values(gen_random_uuid(),'${course}','practice','${topic}',${room})`,
+    );
+  await assert.rejects(add(1));
+  await db.exec(`update skills set roadmap='${plan}' where id='${course}'`);
+  await add(8);
+  await db.exec(`update entries set milestone=true where topic_id='${topic}'`);
+  assert.deepEqual(
+    (await db.query("select room,milestone from entries")).rows,
+    [{ room: 8, milestone: true }],
+  );
+  const change = `update skills set roadmap=replace(roadmap::text,'Types','Loops')::jsonb where id='${course}'`;
+  await assert.rejects(db.exec(change), /locked/);
+  await db.exec(
+    `update entries set deleted_at=now() where topic_id='${topic}'`,
+  );
+  await assert.rejects(db.exec(change), /locked/);
+  await assert.rejects(
+    db.exec(`update skills set started=false where id='${course}'`),
+    /locked/,
+  );
   const save = `insert into entries(id,skill_id,body) values ('${entry}','${skill}','original') on conflict(id) do nothing`;
   await db.exec(save);
   await db.exec(save);
@@ -25,10 +57,12 @@ insert into skills(id,name,plot) values ('${skill}','Rust',0)`);
   await db.exec("update skills set design='timber', palette='mist'");
   await db.exec("update skills set name='Renamed'");
   assert.deepEqual(
-    (await db.query("select plot, design, palette from skills")).rows,
+    (await db.query("select plot, design, palette from skills where plot=0"))
+      .rows,
     [{ plot: 0, design: "timber", palette: "mist" }],
   );
-  const read = async () => (await db.query("select body from entries")).rows;
+  const read = async () =>
+    (await db.query("select body from entries where topic_id is null")).rows;
   assert.deepEqual(await read(), [{ body: "original" }]);
   await db.exec(
     `set app.uid='${b}'; insert into worlds default values; update entries set body='changed'`,

@@ -28,6 +28,6 @@ Keep unit tests beside the code they exercise. The journal is the source of trut
 
 See [Phase 1 decisions and exit test](docs/phase-1.md). Use Node 24 or newer and run `npm ci`. Run `npm test` for the construction rules and an in-memory PostgreSQL policy test. The test supplies a local stand-in for Supabase Auth.
 
-For the journal, apply `supabase/migrations/20261225091259_journal.sql` to a fresh development Supabase project. Enable email sign-in and allow the local app origin as a redirect. Copy `.env.example` to `.env.local` and fill in the project URL and publishable key. Keep privileged keys out of the browser.
+For the journal, apply all SQL files in `supabase/migrations/` in timestamp order to a fresh development Supabase project. Enable email sign-in and allow the local app origin as a redirect. Copy `.env.example` to `.env.local` and fill in the project URL and publishable key. Keep privileged keys out of the browser.
 
 Run `npm run dev` and visit http://localhost:3000. Without credentials the app displays setup instructions. Run `npm run typecheck` and `npm run build` before merging.

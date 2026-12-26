@@ -28,3 +28,6 @@ test-results/
 Thumbs.db
 .idea/
 *.swp
+
+# Supabase CLI cache
+/supabase/.temp/

@@ -137,3 +137,57 @@ summary {
   font-weight: 600;
   padding: 10px 0;
 }
+.builder,
+.progress {
+  padding: 16px 0;
+  overflow-wrap: anywhere;
+}
+.unit,
+.progress {
+  padding: 16px;
+  margin: 12px 0;
+  background: #edf2e7;
+  border-radius: 16px;
+}
+.builder p,
+.progress p {
+  font-size: 15px;
+}
+.plain {
+  display: block;
+  color: #205b48;
+  padding: 10px 0;
+  background: transparent;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.blueprint {
+  display: grid;
+  gap: 5px;
+}
+.blueprint div {
+  display: grid;
+  grid-template-columns: 32px repeat(4, 1fr);
+  align-items: center;
+  gap: 5px;
+}
+.blueprint button {
+  padding: 10px 0;
+  background: #d4e7da;
+  color: #184432;
+}
+.blueprint button[aria-pressed="true"] {
+  background: #205b48;
+  color: white;
+}
+progress {
+  width: 100%;
+  accent-color: #205b48;
+}
+.progress h3 {
+  margin: 0 0 8px;
+}
+select {
+  min-width: 0;
+  max-width: 100%;
+}
