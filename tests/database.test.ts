@@ -19,6 +19,12 @@ grant usage on schema auth to authenticated;`);
   await db.exec(
     readFileSync("supabase/migrations/20261226073849_curriculum.sql", "utf8"),
   );
+  await db.exec(
+    readFileSync(
+      "supabase/migrations/20261226140049_reflection_infrastructure.sql",
+      "utf8",
+    ),
+  );
   await db.exec(`set role authenticated; set app.uid='${a}'; insert into worlds default values;
 insert into skills(id,name,plot) values ('${skill}','Rust',0)`);
   const course = crypto.randomUUID(),
@@ -53,6 +59,46 @@ insert into skills(id,name,plot) values ('${skill}','Rust',0)`);
   const save = `insert into entries(id,skill_id,body) values ('${entry}','${skill}','original') on conflict(id) do nothing`;
   await db.exec(save);
   await db.exec(save);
+  await db.exec(
+    `update entries set progress='attempted',evidence='original' where id='${entry}'`,
+  );
+  await assert.rejects(
+    db.exec(`update entries set evidence='fabricated' where id='${entry}'`),
+  );
+  await db.exec(`update entries set body='edited' where id='${entry}'`);
+  assert.deepEqual(
+    (
+      await db.query(
+        `select progress,evidence from entries where id='${entry}'`,
+      )
+    ).rows,
+    [{ progress: null, evidence: null }],
+  );
+  await db.exec(`update entries set body='original' where id='${entry}'`);
+  await db.exec(
+    `insert into interpretation_usage(request_id) values ('${entry}')`,
+  );
+  await assert.rejects(
+    db.exec(`insert into interpretation_usage(request_id) values ('${entry}')`),
+    /duplicate/,
+  );
+  await db.exec(
+    "update interpretation_usage set outcome='ok',input_tokens=50; update interpretation_usage set outcome='invalid'",
+  );
+  assert.deepEqual(
+    (await db.query("select outcome from interpretation_usage")).rows,
+    [{ outcome: "ok" }],
+  );
+  await db.exec(
+    "insert into interpretation_usage(request_id) select gen_random_uuid() from generate_series(1,5)",
+  );
+  await assert.rejects(
+    db.exec(
+      "insert into interpretation_usage(request_id) values(gen_random_uuid())",
+    ),
+    /limit reached/,
+  );
+
   await assert.rejects(db.exec("update entries set room=1"));
   await db.exec("begin");
   await db.exec(`update entries set body='edited' where id='${entry}';
@@ -86,6 +132,10 @@ insert into skills(id,name,plot) values ('${skill}','Rust',0)`);
   assert.deepEqual(await read(), [{ body: "original" }]);
   await db.exec(
     `set app.uid='${b}'; insert into worlds default values; update entries set body='changed'`,
+  );
+  assert.deepEqual(
+    (await db.query("select * from interpretation_usage")).rows,
+    [],
   );
   assert.deepEqual(await read(), []);
   assert.deepEqual((await db.query("select * from skills")).rows, []);
