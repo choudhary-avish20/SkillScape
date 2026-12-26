@@ -227,6 +227,12 @@ export function History({
               </h4>
             )}
             <p>{e.body}</p>
+            {e.transcript && (
+              <details>
+                <summary>Original transcript</summary>
+                <p>{e.transcript}</p>
+              </details>
+            )}
             {trash ? (
               <>
                 <small>

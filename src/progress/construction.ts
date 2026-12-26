@@ -7,6 +7,7 @@ export type Entry = {
   room: number | null;
   milestone: boolean;
   body: string;
+  transcript?: string | null;
 };
 export const roomsPerFloor = 4;
 export const capacity = 6 * roomsPerFloor;

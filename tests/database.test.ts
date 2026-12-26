@@ -25,6 +25,9 @@ grant usage on schema auth to authenticated;`);
       "utf8",
     ),
   );
+  await db.exec(
+    readFileSync("supabase/migrations/20261226164119_speech_usage.sql", "utf8"),
+  );
   await db.exec(`set role authenticated; set app.uid='${a}'; insert into worlds default values;
 insert into skills(id,name,plot) values ('${skill}','Rust',0)`);
   const course = crypto.randomUUID(),
@@ -89,8 +92,16 @@ insert into skills(id,name,plot) values ('${skill}','Rust',0)`);
     (await db.query("select outcome from interpretation_usage")).rows,
     [{ outcome: "ok" }],
   );
+  await assert.rejects(
+    db.exec(
+      "insert into interpretation_usage(request_id,model) values(gen_random_uuid(),'unknown')",
+    ),
+  );
   await db.exec(
-    "insert into interpretation_usage(request_id) select gen_random_uuid() from generate_series(1,5)",
+    "insert into interpretation_usage(request_id,model) values(gen_random_uuid(),'saaras:v4')",
+  );
+  await db.exec(
+    "insert into interpretation_usage(request_id) select gen_random_uuid() from generate_series(1,4)",
   );
   await assert.rejects(
     db.exec(

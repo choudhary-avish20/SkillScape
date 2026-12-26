@@ -558,3 +558,37 @@
 .city-app .sheet .site-name + .choices label {
   margin-top: 0;
 }
+.voice {
+  background: #edf2e7;
+  padding: 16px;
+  border-radius: 16px;
+  margin: 10px 0;
+}
+.voice p {
+  margin: 0 0 10px;
+  font-size: 15px;
+}
+.voice canvas {
+  display: block;
+  width: min(240px, 100%);
+  margin: 8px 0;
+}
+.voice button,
+.voice-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: 8px;
+}
+@media (max-width: 400px) {
+  .city-app .dock {
+    gap: 6px;
+  }
+  .city-app .dock .primary {
+    padding: 10px 14px;
+  }
+  .city-app .dock .icon {
+    width: 46px;
+    height: 46px;
+  }
+}

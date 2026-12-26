@@ -1,28 +1,26 @@
-import { createClient } from "@supabase/supabase-js";
-import { catalog, extract, validNote, type Candidate } from "./interpret.ts";
-type Config = { url?: string; publishableKey?: string; apiKey?: string };
-const respond = (status: number, data: unknown) =>
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import {
+  catalog,
+  extract,
+  validNote,
+  type Candidate,
+  type Outcome,
+} from "./interpret.ts";
+export type Config = { url?: string; publishableKey?: string; apiKey?: string };
+export const respond = (status: number, data: unknown) =>
   Response.json(data, { status, headers: { "Cache-Control": "no-store" } });
-const fail = (status: number, error: string) =>
+export const fail = (status: number, error: string) =>
   respond(status, { error, manualSave: true });
 
-export async function interpretRequest(
+export async function authenticated(
   req: Request,
   config: Config,
-  send: typeof fetch = fetch,
+  send: typeof fetch,
+  action: (ctx: Context) => Promise<Response>,
 ) {
   const auth = req.headers.get("authorization");
   if (!auth || !/^Bearer [^\s]+$/.test(auth))
     return fail(401, "sign_in_required");
-  if (
-    !req.headers
-      .get("content-type")
-      ?.toLowerCase()
-      .startsWith("application/json")
-  )
-    return fail(415, "expected_json");
-  if (Number(req.headers.get("content-length")) > 65536)
-    return fail(413, "note_too_large");
   const { url, publishableKey, apiKey } = config;
   if (!apiKey || !url || !publishableKey) return fail(503, "not_configured");
   const db = createClient(url, publishableKey, {
@@ -39,12 +37,75 @@ export async function interpretRequest(
       error,
     } = await db.auth.getUser(auth.slice(7));
     if (error || !user) return fail(401, "sign_in_required");
+    return await action({ db, userId: user.id, apiKey });
+  } catch {
+    return fail(503, "unavailable");
+  }
+}
+
+type Context = {
+  db: SupabaseClient;
+  userId: string;
+  apiKey: string;
+};
+export async function metered(
+  { db, userId }: Context,
+  requestId: string,
+  model: string,
+  call: () => Promise<{
+    usage: { outcome: Outcome; latency_ms: number };
+    data: unknown;
+  }>,
+) {
+  const { error: reservation } = await db
+    .from("interpretation_usage")
+    .insert({ request_id: requestId, model });
+  if (reservation) {
+    if (reservation.code === "23505") return fail(409, "already_requested");
+    if (reservation.code === "PT429") return fail(429, "usage_limit");
+    return fail(503, "usage_unavailable");
+  }
+  const result = await call();
+  const { error: tracking } = await db
+    .from("interpretation_usage")
+    .update(result.usage)
+    .eq("owner_id", userId)
+    .eq("request_id", requestId);
+  if (tracking) console.warn("Unable to finalize interpretation usage");
+  const status = {
+    invalid: 502,
+    throttled: 429,
+    timeout: 504,
+    unavailable: 503,
+    ok: 200,
+  }[result.usage.outcome];
+  if (status !== 200) return fail(status, result.usage.outcome);
+  return respond(200, result.data);
+}
+
+export async function interpretRequest(
+  req: Request,
+  config: Config,
+  send: typeof fetch = fetch,
+) {
+  if (!req.headers.get("authorization")) return fail(401, "sign_in_required");
+  if (
+    !req.headers
+      .get("content-type")
+      ?.toLowerCase()
+      .startsWith("application/json")
+  )
+    return fail(415, "expected_json");
+  if (Number(req.headers.get("content-length")) > 65536)
+    return fail(413, "note_too_large");
+  return authenticated(req, config, send, async (ctx) => {
+    const { db, userId, apiKey } = ctx;
     const note: unknown = await req.json().catch(() => null);
     if (!validNote(note)) return fail(400, "invalid_note");
     let query = db
       .from("skills")
       .select("id,name,roadmap")
-      .eq("owner_id", user.id)
+      .eq("owner_id", userId)
       .order("plot")
       .limit(101);
     if (note.skillId) query = query.eq("id", note.skillId);
@@ -59,35 +120,17 @@ export async function interpretRequest(
       JSON.stringify(catalog(skills, note)).length > 24000
     )
       return fail(413, "narrow_selection");
-    const { error: reservation } = await db
-      .from("interpretation_usage")
-      .insert({ request_id: note.requestId });
-    if (reservation) {
-      if (reservation.code === "23505") return fail(409, "already_requested");
-      if (reservation.code === "PT429") return fail(429, "usage_limit");
-      return fail(503, "usage_unavailable");
-    }
-    const result = await extract(note, skills, apiKey, send);
-    const { error: tracking } = await db
-      .from("interpretation_usage")
-      .update(result.usage)
-      .eq("owner_id", user.id)
-      .eq("request_id", note.requestId);
-    if (tracking) console.warn("Unable to finalize interpretation usage");
-    const status = {
-      invalid: 502,
-      throttled: 429,
-      timeout: 504,
-      unavailable: 503,
-      ok: 200,
-    }[result.usage.outcome];
-    if (status !== 200) return fail(status, result.usage.outcome);
-    return respond(200, {
-      requestId: note.requestId,
-      allocations: result.allocations,
-      requiresConfirmation: true,
+
+    return metered(ctx, note.requestId, "sarvam-105b", async () => {
+      const { allocations, usage } = await extract(note, skills, apiKey, send);
+      return {
+        usage,
+        data: {
+          requestId: note.requestId,
+          allocations,
+          requiresConfirmation: true,
+        },
+      };
     });
-  } catch {
-    return fail(503, "unavailable");
-  }
+  });
 }

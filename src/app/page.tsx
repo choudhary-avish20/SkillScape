@@ -2,6 +2,7 @@
 import { Identity, Sheet, Modal } from "./overlays";
 import {
   BookOpen,
+  Mic,
   Plus,
   PanelLeft,
   House,
@@ -17,6 +18,7 @@ const City = dynamic(() => import("../world/City"), { ssr: false });
 import { styles, palettes, type Choice } from "../world/design";
 import { Builder, Progress } from "../journal/PlanControls";
 import type { Topic } from "../journal/plan";
+import { Recorder } from "../journal/Recorder";
 import { History } from "../journal/History";
 import type { Change } from "../journal/changes";
 import { client } from "../lib/supabase/client";
@@ -114,8 +116,12 @@ function Journal({ user }: { user: string }) {
   const [selected, select] = useState("");
   const [busy, setBusy] = useState(true);
   const [error, report] = useState("");
+  const [voice, showVoice] = useState(false);
+  const [recording, setRecording] = useState(false);
+  const [transcript, keepTranscript] = useState("");
   const [draft, setDraft] = useState("");
   const [destination, target] = useState<{ skill: string; topic: string }>();
+  const general = destination?.skill === "";
   const journalSkill =
     skills.find((s) => s.id === destination?.skill) ??
     skills.find((s) => s.id === selected) ??
@@ -241,9 +247,22 @@ function Journal({ user }: { user: string }) {
     setPanel("new");
     setSidebar(false);
   }
-  function startJournal() {
+  function startVoice() {
+    showVoice(true);
+    if (!draft && !transcript)
+      target({
+        skill: panel && skill ? skill.id : "",
+        topic: panel ? (topic?.id ?? "") : "",
+      });
+    compose(true);
+    setSidebar(false);
     report("");
-    if (!draft && skill) target({ skill: skill.id, topic: topic?.id ?? "" });
+  }
+  function startJournal() {
+    showVoice(false);
+    report("");
+    if (!draft && !transcript && skill)
+      target({ skill: skill.id, topic: topic?.id ?? "" });
     compose(true);
     setSidebar(false);
   }
@@ -388,7 +407,16 @@ function Journal({ user }: { user: string }) {
                   disabled={busy}
                   onClick={startJournal}
                 >
-                  <Feather /> {draft ? "Resume reflection" : "Journal entry"}
+                  <Feather />{" "}
+                  {draft || transcript ? "Resume reflection" : "Journal entry"}
+                </button>
+                <button
+                  className="card icon"
+                  disabled={busy}
+                  aria-label="Voice journal"
+                  onClick={startVoice}
+                >
+                  <Mic />
                 </button>
                 <button
                   className="card icon"
@@ -741,7 +769,12 @@ function Journal({ user }: { user: string }) {
           {!editing && panel !== "design" && (
             <button className="write" onClick={startJournal}>
               <BookOpen size={18} />{" "}
-              {draft ? "Resume reflection" : "Add reflection"}
+              {draft || transcript ? "Resume reflection" : "Add reflection"}
+            </button>
+          )}
+          {!editing && panel !== "design" && (
+            <button className="plain voice-link" onClick={startVoice}>
+              <Mic /> Voice reflection
             </button>
           )}
           {panel === "journal" && (
@@ -761,13 +794,38 @@ function Journal({ user }: { user: string }) {
           busy={busy}
           close={() => {
             compose(false);
+            setRecording(false);
             report("");
           }}
         >
           {error && <p role="alert">{error}</p>}
+          {voice && (
+            <Recorder
+              onActive={setRecording}
+              onText={(text) => {
+                setDraft((prev) => (prev ? prev + "\n" + text : text));
+                keepTranscript((prev) => (prev ? prev + "\n" + text : text));
+                showVoice(false);
+                setRequest(crypto.randomUUID());
+              }}
+            />
+          )}
+          {transcript && (
+            <>
+              <details>
+                <summary>Original transcript</summary>
+                <p className="excerpt">{transcript}</p>
+              </details>
+              <small>
+                Correct the reflection below. The original transcript is saved
+                alongside it.
+              </small>
+            </>
+          )}
           <form
             onSubmit={(e) => {
               e.preventDefault();
+              if (general || recording || !draft.trim()) return;
               const room = journalTopic?.room ?? null;
               void run(async () => {
                 const { data: inserted } = await db
@@ -777,6 +835,7 @@ function Journal({ user }: { user: string }) {
                       id: request,
                       skill_id: journalSkill.id,
                       body: draft,
+                      ...(transcript ? { transcript } : {}),
                       room,
                       topic_id: journalTopic?.id ?? null,
                     },
@@ -802,6 +861,8 @@ function Journal({ user }: { user: string }) {
                   await load();
                 }
                 setDraft("");
+                keepTranscript("");
+                showVoice(false);
                 target(undefined);
                 select(journalSkill.id);
                 choose(journalTopic?.id ?? "");
@@ -815,12 +876,16 @@ function Journal({ user }: { user: string }) {
             <label>
               Skill
               <select
-                value={journalSkill.id}
+                required
+                value={general ? "" : journalSkill.id}
                 onChange={(e) => {
                   target({ skill: e.target.value, topic: "" });
                   setRequest(crypto.randomUUID());
                 }}
               >
+                {general && (
+                  <option value="">Choose a skill before saving</option>
+                )}
                 {skills.map((s) => (
                   <option key={s.id} value={s.id}>
                     {s.name}
@@ -828,7 +893,7 @@ function Journal({ user }: { user: string }) {
                 ))}
               </select>
             </label>
-            {journalSkill.roadmap && (
+            {!general && journalSkill.roadmap && (
               <label>
                 Topic
                 <select
@@ -857,7 +922,37 @@ function Journal({ user }: { user: string }) {
                 }}
               />
             </label>
-            <button disabled={!draft.trim()}>Save reflection</button>
+            <button
+              disabled={
+                general ||
+                recording ||
+                !draft.trim() ||
+                transcript.length > 12000
+              }
+            >
+              Save reflection
+            </button>
+            {!voice && !transcript && (
+              <button
+                className="plain voice-link"
+                type="button"
+                onClick={() => showVoice(true)}
+              >
+                <Mic /> Record instead
+              </button>
+            )}
+            {transcript && (
+              <button
+                className="plain"
+                type="button"
+                onClick={() => {
+                  keepTranscript("");
+                  setRequest(crypto.randomUUID());
+                }}
+              >
+                Remove original transcript
+              </button>
+            )}
           </form>
         </Modal>
       )}

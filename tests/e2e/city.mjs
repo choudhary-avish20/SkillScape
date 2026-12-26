@@ -4,7 +4,11 @@ import assert from "node:assert/strict";
 const host = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).hostname;
 const browser = await chromium.launch({
   channel: "chrome",
-  args: ["--enable-unsafe-swiftshader"],
+  args: [
+    "--enable-unsafe-swiftshader",
+    "--use-fake-device-for-media-stream",
+    "--use-fake-ui-for-media-stream",
+  ],
 });
 try {
   for (const width of [1280, 390]) {
@@ -45,10 +49,16 @@ try {
       deleted_at: null,
       milestone: false,
     }));
-    let fail = false;
+    let fail = false,
+      clips = 0;
     await page.route("**/*", async (route) => {
       const req = route.request(),
         url = new URL(req.url());
+      if (url.pathname === "/api/journal/transcribe") {
+        assert.ok(req.postDataBuffer()?.length);
+        clips++;
+        return route.fulfill({ json: { transcript: "Voice sample" } });
+      }
       if (url.origin === "http://localhost:3000") return route.continue();
       if (url.hostname !== host) return route.abort();
       const table = url.pathname.split("/").at(-1);
@@ -211,6 +221,41 @@ try {
       await page.locator("body").evaluate((el) => el.scrollWidth <= innerWidth),
       true,
     );
+    await click("Close panel");
+    await click("Voice journal");
+    const record = async () => {
+      await click("Start recording");
+      await page.getByText("Stop recording", { exact: true }).waitFor();
+      await page.waitForTimeout(600);
+      await click("Stop recording");
+      await page.getByText("Transcribe", { exact: true }).waitFor();
+    };
+    await record();
+    await click("Cancel recording");
+    assert.equal(clips, 0);
+    await record();
+    await click("Transcribe");
+    await page.waitForFunction(
+      () => document.querySelector("dialog textarea")?.value === "Voice sample",
+    );
+    assert.equal(clips, 1);
+    assert.ok(
+      await page.getByRole("button", { name: "Save reflection" }).isDisabled(),
+    );
+    await page.locator("dialog select").first().selectOption("a");
+    await page.locator("dialog textarea").fill("Corrected note");
+    await click("Save reflection");
+    await page.locator("dialog").waitFor({ state: "detached" });
+    assert.equal(entries[0].transcript, "Voice sample");
+    assert.equal(entries[0].body, "Corrected note");
+    await openList();
+    await page
+      .locator(".skill-item")
+      .filter({ hasText: "Watercolour" })
+      .click();
+    await click("Voice reflection");
+    assert.equal(await page.locator("dialog select").first().inputValue(), "a");
+    await click("Close");
     await click("Close panel");
     skills.length = 0;
     entries.length = 0;

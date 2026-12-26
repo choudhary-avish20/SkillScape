@@ -32,4 +32,19 @@ One synthetic Hinglish note went directly to Sarvam 105B. No personal entries or
 
 The model found Python loops and the unresolved nested-loop blocker. It also allocated a negated guitar activity and a future Rust plan, putting the literal string "None" in their progress and blocker fields. The initial result therefore had one correct skill, two false positives and no missed skills. Python progress contained only "confusing".
 
-Added a contrasting example to the prompt and normalized missing-value markers. Replaying the original response offline now retains only Python and the blocker. The validator leaves the defective progress description blank. The live sample now also checks room placement, progress, blocker specificity and empty intention. A fresh live result is needed to verify the prompt change. Keep Phase 2.2 pending that check.
+Added a contrasting example to the prompt and normalized missing-value markers. Replaying the original response offline now retains only Python and the blocker. The validator leaves the defective progress description blank. The live sample now also checks room placement, progress, blocker specificity and empty intention.
+
+## 26 December · Revised prompt and Phase 2.2
+
+The four live synthetic text checks returned the expected skills before and after validation.
+
+| Input | Result | Latency | Input / output tokens |
+| --- | --- | ---: | ---: |
+| Original Hinglish retry | Python loops, room index 4, nested-loop blocker | 420 ms | 352 / 57 |
+| English practice with skipped and planned skills | Guitar only | 495 ms | 343 / 39 |
+| Hinglish practice in two skills | Rust ownership and Python loops | 330 ms | 347 / 73 |
+| Hindi skips and plans | No allocations | 122 ms | 347 / 6 |
+
+The recorder stops at 29 seconds. Only Transcribe sends the clip to Saaras v4 in codemix mode. SkillScape keeps audio in memory during processing and stores no audio. The original transcript accompanies the corrected reflection unless removed. General recordings require a skill choice. Building recordings preselect that skill for a new draft. Speech and interpretation share the same usage limits.
+
+Desktop and mobile Chrome tests used a fake microphone and intercepted transcription. They verified cancellation, skill selection, correction and original transcript retention. The development database accepted an authenticated speech usage record in a rolled-back test. Live voice accuracy and the 12-case allocation benchmark remain open.
