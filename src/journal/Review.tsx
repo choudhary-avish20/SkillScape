@@ -67,7 +67,7 @@ export async function interpret(
       return {
         options,
         message:
-          "No clear practice found. Choose a building only if you practised that skill.",
+          "No skill matched this review. Check the skill filter or choose a building manually.",
         ...placement([], ""),
       };
     if (options.length > 1)

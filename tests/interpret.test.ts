@@ -241,3 +241,42 @@ test("live Hinglish regression: discard placeholder-only matches and keep the re
     );
   }
 });
+
+test("mixed-script review retains separate study and practice excerpts without counting unrelated activities", () => {
+  const text = "आज joins पढ़े फिर दौड़ा और pottery कठिन लगी पर एक bowl बनाया";
+  const candidates = [
+    { id: "software", name: "Software", roadmap: null },
+    {
+      id: "sql",
+      name: "SQL",
+      roadmap: [{ id: "joins", unit: "Queries", title: "Joins", room: 3 }],
+    },
+    { id: "art", name: "Pottery", roadmap: null },
+    { id: "bike", name: "Cycling", roadmap: null },
+  ];
+  const result = validate(
+    {
+      allocations: [
+        { ...item, skill: "s1", progress: "joins पढ़े", evidence: "joins पढ़े" },
+        {
+          ...item,
+          skill: "s2",
+          topic: "",
+          progress: "एक bowl बनाया",
+          blocker: "pottery कठिन लगी",
+          evidence: "pottery कठिन लगी पर एक bowl बनाया",
+        },
+      ],
+    },
+    { text, requestId: crypto.randomUUID() },
+    candidates,
+  );
+  assert.deepEqual(
+    result.map((a) => [a.skillId, a.topicId, a.room]),
+    [
+      ["sql", "joins", 3],
+      ["art", null, null],
+    ],
+  );
+  assert.equal(result[1].blocker, "pottery कठिन लगी");
+});

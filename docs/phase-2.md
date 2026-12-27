@@ -58,3 +58,11 @@ A single suggestion preselects a building and any matched topic. Multiple matche
 **Save reflection** stores the full text, retained transcript, supporting excerpt and corrected practice, blocker and next step. History shows these under Practice details. An unchanged save retry reuses the entry ID. Topic completion remains explicit.
 
 Browser checks use intercepted responses for scoped text, corrected speech, multi-skill choice, missing matches, manual recovery, curriculum placement and failed-save retry. For live verification, submit one mixed-language note, check the excerpt and placement, correct a detail, confirm and reload history. Verify that only the selected building advanced once.
+
+## 27 December · Mixed-language false negative
+
+A synthetic Hindi-English note combined study, a future plan, an activity absent from the catalog and painting practice. With four candidates the previous prompt returned an empty array directly from Sarvam (352 ms). The revised prompt evaluates each activity independently and uses a mixed-script example with two qualifying skills. It prefers a matching curriculum topic over a broad skill for the same activity.
+
+With an OOP topic the revised prompt returned Python and Painting (413 ms). Without it the result was Code and Painting (461 ms). Both retained the painting blocker. The longer prompt increased input tokens from 396 to 615 in the paired test. These are individual synthetic checks. The original user recording and real curriculum were not replayed.
+
+For an explicitly approved paid retest, run `node --env-file=.env.local scripts/sarvam-mixed.mjs --live topic` or substitute `general` to omit OOP. Each command makes one call. The offline test covers validation only.
