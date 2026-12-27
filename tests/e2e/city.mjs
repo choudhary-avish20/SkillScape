@@ -49,11 +49,39 @@ try {
       deleted_at: null,
       milestone: false,
     }));
+    const notes = [];
     let fail = false,
       clips = 0;
     await page.route("**/*", async (route) => {
       const req = route.request(),
         url = new URL(req.url());
+      if (url.pathname === "/api/journal/interpret") {
+        const note = req.postDataJSON();
+        notes.push(note);
+        if (note.text === "Offline")
+          return route.fulfill({ status: 503, json: { error: "unavailable" } });
+        const match = {
+          skillId: "a",
+          topicId: null,
+          room: null,
+          evidence: note.text,
+          progress: "Practice",
+          blocker: "",
+          intention: "",
+        };
+        const python = { ...match, skillId: "b", topicId: "t", room: 0 };
+        const allocations =
+          note.text === "Skipped"
+            ? []
+            : note.text === "Two skills"
+              ? [match, python]
+              : note.text === "Python practice"
+                ? [python]
+                : [match];
+        return route.fulfill({
+          json: { requestId: note.requestId, allocations },
+        });
+      }
       if (url.pathname === "/api/journal/transcribe") {
         assert.ok(req.postDataBuffer()?.length);
         clips++;
@@ -168,6 +196,11 @@ try {
       await page.locator("dialog textarea").inputValue(),
       "New note",
     );
+    assert.equal(notes.length, 0);
+    await click("Review reflection");
+    await page.getByLabel("Practice or progress").fill("Painted");
+    assert.equal(notes[0].skillId, "a");
+    assert.equal(entries.length, 9);
     fail = true;
     await click("Save reflection");
     await page.getByText("Simulated write failure").waitFor();
@@ -175,6 +208,8 @@ try {
     await click("Save reflection");
     await page.locator("dialog").waitFor({ state: "detached" });
     assert.equal(entries.length, 10);
+    assert.equal(notes.length, 1);
+    assert.equal(entries[0].progress, "Painted");
     assert.equal(entries[0].skill_id, "a");
     await click("Add a skill");
     await page.getByPlaceholder("e.g. Watercolour").fill("Guitar");
@@ -239,11 +274,12 @@ try {
       () => document.querySelector("dialog textarea")?.value === "Voice sample",
     );
     assert.equal(clips, 1);
-    assert.ok(
-      await page.getByRole("button", { name: "Save reflection" }).isDisabled(),
-    );
-    await page.locator("dialog select").first().selectOption("a");
     await page.locator("dialog textarea").fill("Corrected note");
+    await click("Review reflection");
+    await page.getByLabel("Practice or progress").waitFor();
+    assert.equal(notes.at(-1).text, "Corrected note");
+    assert.equal(notes.at(-1).skillId, undefined);
+    assert.equal(await page.locator("dialog select").first().inputValue(), "a");
     await click("Save reflection");
     await page.locator("dialog").waitFor({ state: "detached" });
     assert.equal(entries[0].transcript, "Voice sample");
@@ -257,6 +293,44 @@ try {
     assert.equal(await page.locator("dialog select").first().inputValue(), "a");
     await click("Close");
     await click("Close panel");
+    for (const text of [
+      "Two skills",
+      "Skipped",
+      "Offline",
+      "Python practice",
+    ]) {
+      const before = entries.length;
+      await click("Journal entry");
+      if (text === "Skipped")
+        await page.locator("dialog select").first().selectOption("a");
+      await page.locator("dialog textarea").fill(text);
+      await click("Review reflection");
+      const save = page.getByRole("button", { name: "Save reflection" });
+      await save.waitFor();
+      assert.equal(entries.length, before);
+      const selects = page.locator("dialog select");
+      if (text === "Python practice") {
+        assert.equal(await selects.first().inputValue(), "b");
+        assert.equal(await selects.last().inputValue(), "t");
+      } else {
+        assert.ok(await save.isDisabled());
+        if (text === "Two skills")
+          await page
+            .locator(".match-choice")
+            .filter({ hasText: "Python" })
+            .click();
+        else {
+          await selects.first().selectOption("b");
+          assert.ok(await save.isDisabled());
+          await selects.last().selectOption("t");
+        }
+      }
+      await click("Save reflection");
+      await page.locator("dialog").waitFor({ state: "detached" });
+      assert.equal(entries.length, before + 1);
+      assert.equal(entries[0].room, 0);
+      assert.equal(entries[0].skill_id, "b");
+    }
     skills.length = 0;
     entries.length = 0;
     await page.reload();

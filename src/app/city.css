@@ -499,6 +499,7 @@
     border-top: 0;
     border-left: 1px solid var(--outline);
   }
+  .city-app dialog[aria-label="Review reflection"],
   .city-app dialog[aria-label="Journal entry"] {
     max-width: 100%;
     width: 100%;
@@ -591,4 +592,19 @@
     width: 46px;
     height: 46px;
   }
+}
+.city-app dialog .match-choice {
+  display: block;
+  width: 100%;
+  text-align: left;
+  margin: 8px 0;
+  overflow-wrap: anywhere;
+}
+.city-app dialog .match-choice[aria-pressed="true"] {
+  background: #e0edd5;
+  outline: 2px solid #497054;
+}
+.city-app dialog form > small {
+  display: block;
+  margin-bottom: 12px;
 }

@@ -227,6 +227,27 @@ export function History({
               </h4>
             )}
             <p>{e.body}</p>
+            {(e.progress || e.blocker || e.intention || e.evidence) && (
+              <details>
+                <summary>Practice details</summary>
+                {e.progress && (
+                  <p>
+                    <strong>Progress</strong> · {e.progress}
+                  </p>
+                )}
+                {e.blocker && (
+                  <p>
+                    <strong>Blocker</strong> · {e.blocker}
+                  </p>
+                )}
+                {e.intention && (
+                  <p>
+                    <strong>Next step</strong> · {e.intention}
+                  </p>
+                )}
+                {e.evidence && <p>“{e.evidence}”</p>}
+              </details>
+            )}
             {e.transcript && (
               <details>
                 <summary>Original transcript</summary>

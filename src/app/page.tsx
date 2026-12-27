@@ -1,4 +1,5 @@
 "use client";
+import { Review, interpret, type ReviewState } from "../journal/Review";
 import { Identity, Sheet, Modal } from "./overlays";
 import {
   BookOpen,
@@ -121,14 +122,13 @@ function Journal({ user }: { user: string }) {
   const [transcript, keepTranscript] = useState("");
   const [draft, setDraft] = useState("");
   const [destination, target] = useState<{ skill: string; topic: string }>();
-  const general = destination?.skill === "";
-  const journalSkill =
-    skills.find((s) => s.id === destination?.skill) ??
-    skills.find((s) => s.id === selected) ??
-    skills[0];
-  const journalTopic =
-    journalSkill?.roadmap?.find((t) => t.id === destination?.topic) ??
-    journalSkill?.roadmap?.[0];
+  const [review, setReview] = useState<ReviewState>();
+  const journalSkill = skills.find((s) => s.id === review?.skill);
+  const journalTopic = journalSkill?.roadmap?.find(
+    (t) => t.id === review?.topic,
+  );
+  const canSave = journalSkill && (!journalSkill.roadmap || journalTopic);
+  const scope = skills.find((s) => s.id === destination?.skill);
   const [request, setRequest] = useState("");
   const skill = skills.find((s) => s.id === selected) ?? skills[0];
   const [world, setWorld] = useState<{
@@ -252,7 +252,7 @@ function Journal({ user }: { user: string }) {
     if (!draft && !transcript)
       target({
         skill: panel && skill ? skill.id : "",
-        topic: panel ? (topic?.id ?? "") : "",
+        topic: panel ? topicId : "",
       });
     compose(true);
     setSidebar(false);
@@ -262,7 +262,7 @@ function Journal({ user }: { user: string }) {
     showVoice(false);
     report("");
     if (!draft && !transcript && skill)
-      target({ skill: skill.id, topic: topic?.id ?? "" });
+      target({ skill: panel ? skill.id : "", topic: panel ? topicId : "" });
     compose(true);
     setSidebar(false);
   }
@@ -752,7 +752,6 @@ function Journal({ user }: { user: string }) {
                         topic={topic}
                         choose={(id) => {
                           choose(id);
-                          setRequest(crypto.randomUUID());
                         }}
                         toggle={(entry) =>
                           void updateEntry(entry, {
@@ -788,9 +787,9 @@ function Journal({ user }: { user: string }) {
           )}
         </Sheet>
       )}
-      {journalSkill && composing && (
+      {skills.length > 0 && composing && (
         <Modal
-          title="Journal entry"
+          title={review ? "Review reflection" : "Journal entry"}
           busy={busy}
           close={() => {
             compose(false);
@@ -799,14 +798,13 @@ function Journal({ user }: { user: string }) {
           }}
         >
           {error && <p role="alert">{error}</p>}
-          {voice && (
+          {voice && !review && (
             <Recorder
               onActive={setRecording}
               onText={(text) => {
                 setDraft((prev) => (prev ? prev + "\n" + text : text));
                 keepTranscript((prev) => (prev ? prev + "\n" + text : text));
                 showVoice(false);
-                setRequest(crypto.randomUUID());
               }}
             />
           )}
@@ -817,15 +815,30 @@ function Journal({ user }: { user: string }) {
                 <p className="excerpt">{transcript}</p>
               </details>
               <small>
-                Correct the reflection below. The original transcript is saved
-                alongside it.
+                The original transcript will be saved alongside your reflection.
               </small>
             </>
           )}
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              if (general || recording || !draft.trim()) return;
+              if (busy || recording || !draft.trim()) return;
+              if (!review) {
+                showVoice(false);
+                void run(async () => {
+                  setReview(
+                    await interpret(
+                      draft,
+                      scope?.id ?? "",
+                      scope?.roadmap?.find((t) => t.id === destination?.topic)
+                        ?.id ?? "",
+                    ),
+                  );
+                  setRequest(crypto.randomUUID());
+                });
+                return;
+              }
+              if (!canSave || !journalSkill) return;
               const room = journalTopic?.room ?? null;
               void run(async () => {
                 const { data: inserted } = await db
@@ -835,6 +848,10 @@ function Journal({ user }: { user: string }) {
                       id: request,
                       skill_id: journalSkill.id,
                       body: draft,
+                      progress: review.fields.progress.trim() || null,
+                      blocker: review.fields.blocker.trim() || null,
+                      intention: review.fields.intention.trim() || null,
+                      evidence: review.fields.evidence || null,
                       ...(transcript ? { transcript } : {}),
                       room,
                       topic_id: journalTopic?.id ?? null,
@@ -864,6 +881,7 @@ function Journal({ user }: { user: string }) {
                 keepTranscript("");
                 showVoice(false);
                 target(undefined);
+                setReview(undefined);
                 select(journalSkill.id);
                 choose(journalTopic?.id ?? "");
                 compose(false);
@@ -873,86 +891,114 @@ function Journal({ user }: { user: string }) {
               });
             }}
           >
-            <label>
-              Skill
-              <select
-                required
-                value={general ? "" : journalSkill.id}
-                onChange={(e) => {
-                  target({ skill: e.target.value, topic: "" });
-                  setRequest(crypto.randomUUID());
-                }}
-              >
-                {general && (
-                  <option value="">Choose a skill before saving</option>
-                )}
-                {skills.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            {!general && journalSkill.roadmap && (
-              <label>
-                Topic
-                <select
-                  value={journalTopic?.id}
-                  onChange={(e) => {
-                    target({ skill: journalSkill.id, topic: e.target.value });
+            {review ? (
+              <>
+                <details>
+                  <summary>Full reflection</summary>
+                  <p className="excerpt">{draft}</p>
+                </details>
+                <Review
+                  skills={skills}
+                  value={review}
+                  change={(next) => {
+                    setReview(next);
                     setRequest(crypto.randomUUID());
+                    report("");
+                  }}
+                />
+                <button disabled={!canSave || busy}>Save reflection</button>
+                <button
+                  type="button"
+                  className="plain"
+                  onClick={() => {
+                    setReview(undefined);
+                    report("");
                   }}
                 >
-                  {journalSkill.roadmap.map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {t.unit} · {t.title}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            )}
-            <label>
-              What did you practise?
-              <textarea
-                required
-                value={draft}
-                onChange={(e) => {
-                  setDraft(e.target.value);
-                  setRequest(crypto.randomUUID());
-                }}
-              />
-            </label>
-            <button
-              disabled={
-                general ||
-                recording ||
-                !draft.trim() ||
-                transcript.length > 12000
-              }
-            >
-              Save reflection
-            </button>
-            {!voice && !transcript && (
-              <button
-                className="plain voice-link"
-                type="button"
-                onClick={() => showVoice(true)}
-              >
-                <Mic /> Record instead
-              </button>
-            )}
-            {transcript && (
-              <button
-                className="plain"
-                type="button"
-                onClick={() => {
-                  keepTranscript("");
-                  setRequest(crypto.randomUUID());
-                }}
-              >
-                Remove original transcript
-              </button>
-            )}
+                  Edit reflection
+                </button>
+              </>
+            ) : (
+              <>
+                <label>
+                  Look for practice in
+                  <select
+                    value={scope?.id ?? ""}
+                    onChange={(e) =>
+                      target({ skill: e.target.value, topic: "" })
+                    }
+                  >
+                    <option value="">All skills</option>
+                    {skills.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                {scope?.roadmap && (
+                  <label>
+                    Topic
+                    <select
+                      value={destination?.topic ?? ""}
+                      onChange={(e) =>
+                        target({ skill: scope.id, topic: e.target.value })
+                      }
+                    >
+                      <option value="">All topics</option>
+                      {scope.roadmap.map((t) => (
+                        <option key={t.id} value={t.id}>
+                          {t.unit} · {t.title}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+                <label>
+                  What did you practise?
+                  <textarea
+                    required
+                    value={draft}
+                    onChange={(e) => setDraft(e.target.value)}
+                  />
+                </label>
+                <small>
+                  Review sends your reflection and matching skill and topic
+                  names to Sarvam. Your city changes only after saving.
+                </small>
+                <button
+                  disabled={
+                    busy ||
+                    recording ||
+                    !draft.trim() ||
+                    transcript.length > 12000
+                  }
+                >
+                  {busy ? "Reading reflection…" : "Review reflection"}
+                </button>
+                {!voice && !transcript && (
+                  <button
+                    className="plain voice-link"
+                    type="button"
+                    onClick={() => showVoice(true)}
+                  >
+                    <Mic /> Record instead
+                  </button>
+                )}
+                {transcript && (
+                  <button
+                    className="plain"
+                    type="button"
+                    onClick={() => {
+                      keepTranscript("");
+                      setRequest(crypto.randomUUID());
+                    }}
+                  >
+                    Remove original transcript
+                  </button>
+                )}
+              </>
+            )}{" "}
           </form>
         </Modal>
       )}

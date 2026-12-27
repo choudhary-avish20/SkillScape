@@ -23,7 +23,7 @@ Migration `20261226140049` adds optional transcript, progress, blocker, intentio
 
 - 26 December · Applied the migration to skillscape-dev. A rolled-back SQL check verified structured storage and cross-owner isolation. The production route rejected an unauthenticated request. Type checking, the production build and 19 tests passed. The compiled static assets contained no configured provider key.
 - Live calibration is separate from automated tests. With approval, `node --env-file=.env.local scripts/sarvam-sample.mjs --live` sends one synthetic note directly through the provider adapter and reports model, tokens, latency and proposed assignments. Check actual credits in the provider dashboard. Never substitute personal journal history for this fixture.
-- 2.2 adds microphone capture and transcript correction. 2.3 connects typed and spoken submissions to automatic interpretation and confirmation. Until then the existing composer saves manually.
+- 2.2 adds microphone capture and transcript correction. 2.3 connects typed and spoken submissions to automatic interpretation and confirmation. The confirmation step advances one building.
 - 2.4 imports a syllabus for review. 2.5 evaluates mixed-skill attribution on 12 labelled cases before enabling general splitting. Target at least 11 exact skill sets and zero invented achievements. 2.6 adds linked summaries and verifies manual recovery during outages.
 
 ## 26 December · First live calibration
@@ -47,4 +47,14 @@ The four live synthetic text checks returned the expected skills before and afte
 
 The recorder stops at 29 seconds. Only Transcribe sends the clip to Saaras v4 in codemix mode. SkillScape keeps audio in memory during processing and stores no audio. The original transcript accompanies the corrected reflection unless removed. General recordings require a skill choice. Building recordings preselect that skill for a new draft. Speech and interpretation share the same usage limits.
 
-Desktop and mobile Chrome tests used a fake microphone and intercepted transcription. They verified cancellation, skill selection, correction and original transcript retention. The development database accepted an authenticated speech usage record in a rolled-back test. Live voice accuracy and the 12-case allocation benchmark remain open.
+Desktop and mobile Chrome tests used a fake microphone and intercepted transcription. They verified cancellation, skill selection, correction and original transcript retention. The development database accepted an authenticated speech usage record in a rolled-back test. The learner subsequently confirmed live mixed-language transcription on 27 December. The 12-case allocation benchmark remains open.
+
+## 27 December · Phase 2.3
+
+City journal and voice entries search all skills by default. A building scopes a new draft to that skill. Learners can adjust the scope before submitting. **Review reflection** sends the current text once, including any transcript corrections. Closing and resuming a review preserves it in memory. Editing the reflection requires a fresh review.
+
+A single suggestion preselects a building and any matched topic. Multiple matches show supporting excerpts and require one choice. A missing curriculum topic requires placement. No clear practice leaves the building blank. Timeouts, rate limits and other interpretation failures allow manual placement without another provider call.
+
+**Save reflection** stores the full text, retained transcript, supporting excerpt and corrected practice, blocker and next step. History shows these under Practice details. An unchanged save retry reuses the entry ID. Topic completion remains explicit.
+
+Browser checks use intercepted responses for scoped text, corrected speech, multi-skill choice, missing matches, manual recovery, curriculum placement and failed-save retry. For live verification, submit one mixed-language note, check the excerpt and placement, correct a detail, confirm and reload history. Verify that only the selected building advanced once.

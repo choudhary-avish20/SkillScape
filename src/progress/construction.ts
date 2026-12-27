@@ -7,6 +7,10 @@ export type Entry = {
   room: number | null;
   milestone: boolean;
   body: string;
+  progress?: string | null;
+  blocker?: string | null;
+  intention?: string | null;
+  evidence?: string | null;
   transcript?: string | null;
 };
 export const roomsPerFloor = 4;
