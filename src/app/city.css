@@ -685,3 +685,54 @@
   margin: 0;
   accent-color: var(--forest);
 }
+.journal-summary {
+  background: #edf2e7;
+  border-radius: 16px;
+  padding: 14px;
+  margin: 14px 0;
+  overflow-wrap: anywhere;
+}
+.journal-summary small {
+  display: block;
+  margin-top: 8px;
+}
+.city-app .journal-summary .citation {
+  display: inline;
+  min-height: 0;
+  padding: 0;
+  font-size: 13px;
+}
+.journal-summary h4 {
+  margin: 14px 0 6px;
+}
+.journal-summary p {
+  margin: 6px 0;
+}
+.source-picker {
+  max-height: 210px;
+  overflow: auto;
+}
+.city-app .source-picker label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 8px 0;
+  cursor: pointer;
+}
+.city-app .source-picker input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  flex: none;
+  accent-color: var(--forest);
+}
+.source-picker span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.history article:focus {
+  outline: 2px solid #b26e26;
+  outline-offset: 2px;
+}

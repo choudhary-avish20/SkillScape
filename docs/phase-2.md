@@ -101,3 +101,11 @@ Run `node --test tests/attribution.test.ts` offline. The 12 synthetic replies co
 These checks establish how the app handles supplied observations. They cannot establish how often Gemini produces those observations. The 11/12 accuracy target and zero invented achievements remain unverified for fresh model outputs.
 
 The archived 0.6 LIVE-REPORT at commit `663c613` recorded 23/30 exact sets including failures. Four requests returned 503. Of 26 successful replies, three gave Python credit for ambiguous inheritance work. No local veto is added. One voice interpretation failed with 503. Keep live model and end-to-end checks on hold until explicitly requested.
+
+## Phase 2.6 · Selected history summaries
+
+In My journal or a building’s reflection history, **Summarize** uses the latest seven active notes by default. **Choose notes** selects up to 20, with a combined limit of 24,000 characters and 500 passages. Building summaries use the full text of selected entries, which can mention other skills. Dated references open the original note or focus the building’s history entry.
+
+The authenticated summary endpoint loads the selected IDs with owner, deletion and optional building filters. It sends dated passages and temporary keys to Sarvam 105B. The model selects up to six passages grouped by practice, difficulties and plans. SkillScape displays the original sentences and attaches source links locally. This prevents added wording. Incorrect categorization and missing context remain possible.
+
+Summaries are temporary. A request uses the shared usage allowance and never changes progress. Retry is explicit. Offline tests cover selection, access filters, citation validation, invalid output, throttling and timeout recovery. No live model or browser pipeline was run.

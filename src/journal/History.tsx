@@ -1,3 +1,4 @@
+import { Summary } from "./Summary";
 import { useEffect, useRef, useState } from "react";
 import type { Entry } from "../progress/construction";
 import {
@@ -212,6 +213,17 @@ export function History({
           </button>
         ))}
       </div>
+      {!trash && (
+        <Summary
+          sources={active}
+          skillId={skill.id}
+          open={(id) => {
+            const el = document.getElementById("reflection-" + id);
+            el?.focus({ preventScroll: true });
+            el?.scrollIntoView({ block: "center" });
+          }}
+        />
+      )}
       <p role="status">{notice}</p>
       {trash && !deleted.length && <p>Trash is empty for this skill.</p>}
       {!trash && !active.length && (
@@ -220,7 +232,7 @@ export function History({
       {(trash ? deleted : active).map((e) => {
         const topic = skill.roadmap?.find((t) => t.id === e.topic_id);
         return (
-          <article key={e.id}>
+          <article key={e.id} id={"reflection-" + e.id} tabIndex={-1}>
             <small>{new Date(e.created_at).toLocaleString()}</small>
             {topic && (
               <h4>

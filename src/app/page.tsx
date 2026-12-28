@@ -1,4 +1,5 @@
 "use client";
+import { Summary } from "../journal/Summary";
 import { Review, summary, type Note } from "../journal/Review";
 import { Identity, Sheet, Modal } from "./overlays";
 import {
@@ -445,21 +446,27 @@ function Journal({ user }: { user: string }) {
               />
             </>
           ) : notes.length ? (
-            notes.map((n) => (
-              <button
-                className="plain note-row"
-                key={n.id}
-                onClick={() => showBook(n.id)}
-              >
-                <small>
-                  {new Date(n.created_at).toLocaleDateString()} ·{" "}
-                  {working.includes(n.id)
-                    ? "Finding buildings…"
-                    : summary(n, skills)}
-                </small>
-                <span>{n.body}</span>
-              </button>
-            ))
+            <>
+              <Summary
+                sources={notes.filter((n) => !n.deleted_at)}
+                open={showBook}
+              />
+              {notes.map((n) => (
+                <button
+                  className="plain note-row"
+                  key={n.id}
+                  onClick={() => showBook(n.id)}
+                >
+                  <small>
+                    {new Date(n.created_at).toLocaleDateString()} ·{" "}
+                    {working.includes(n.id)
+                      ? "Finding buildings…"
+                      : summary(n, skills)}
+                  </small>
+                  <span>{n.body}</span>
+                </button>
+              ))}
+            </>
           ) : (
             <p>Your saved notes will appear here.</p>
           )}
