@@ -3,6 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "start": "next start",
+    "check:deploy": "node --env-file-if-exists=.env.local scripts/deployment.mjs && npm run typecheck && npm test && npm run build && node --env-file-if-exists=.env.local scripts/deployment.mjs --built",
     "dev": "next dev --webpack",
     "build": "next build --webpack",
     "test": "node --test tests/*.test.ts",

@@ -1,0 +1,13 @@
+.env
+.env.*
+**/.env*
+prototyping/
+SkillScape-*.md
+supabase/.temp/
+.next/
+node_modules/
+coverage/
+playwright-report/
+test-results/
+*.log
+*.m4a

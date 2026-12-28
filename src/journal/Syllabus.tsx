@@ -5,6 +5,7 @@ import type { Unit } from "./plan";
 
 type Subject = { name: string; units: Unit[] };
 const messages: Record<string, string> = {
+  upload_limit: "This upload is too large for the server. Try a smaller PDF.",
   empty_document: "No text found. Try a clearer PDF.",
   too_long: "Try a shorter PDF containing just one subject.",
   timeout: "Reading took too long. Try a smaller PDF.",
@@ -61,6 +62,7 @@ export function Syllabus({
         body: file,
         signal: controller.signal,
       });
+      if (res.status === 413) throw Error("upload_limit");
       const data = await res.json();
       if (!res.ok) throw Error(res.status === 429 ? "limit" : data.error);
       if (controller.signal.aborted) return;
