@@ -36,7 +36,7 @@ Migration `20261226140049` adds optional transcript, progress, blocker, intentio
 - 26 December · Applied the migration to skillscape-dev. A rolled-back SQL check verified structured storage and cross-owner isolation. The production route rejected an unauthenticated request. Type checking, the production build and 19 tests passed. The compiled static assets contained no configured provider key.
 - Live calibration is separate from automated tests. With approval, `node --env-file=.env.local scripts/gemini-sample.mjs --live` sends one synthetic note directly through the provider adapter and reports model, tokens, latency and proposed assignments. Check actual credits in the provider dashboard. Never substitute personal journal history for this fixture.
 - 2.2 adds microphone capture and transcript correction. 2.3 connects typed and spoken submissions to automatic interpretation and confirmation. The confirmation step advances one building.
-- 2.4 imports a syllabus for review. 2.5 evaluates mixed-skill attribution on 12 labelled cases before enabling general splitting. Target at least 11 exact skill sets and zero invented achievements. 2.6 adds linked summaries and verifies manual recovery during outages.
+- 2.4 imports a syllabus for review. 2.5 evaluates mixed-skill attribution on 12 labelled cases. The approved 0.6 design already enables grouped updates. Target at least 11 exact skill sets and zero invented achievements. 2.6 adds linked summaries and verifies manual recovery during outages.
 
 ## 26 December · First live calibration
 
@@ -86,3 +86,18 @@ Choose **Add a skill → Follow a curriculum → Import syllabus PDF** or edit a
 The authenticated `POST /api/curriculum/import` route accepts a PDF up to 15 MiB. One shared usage reservation covers the import. Sarvam Document AI reads English or Indic text and returns page blocks. SkillScape orders them by reading order and sends up to 60,000 extracted characters to Sarvam 105B for structured mapping. Partial results show a warning. The app retains no PDF. Only the confirmed curriculum goes into the skill. Gemini is never called for import.
 
 Offline tests cover the provider contract, later-unit placement, rejection of invalid mappings, throttling and duplicate requests. Live PDF fidelity and browser testing remain open.
+
+## Phase 2.5 · Attribution evaluation · 28 December
+
+Run `node --test tests/attribution.test.ts` offline. The 12 synthetic replies cover four English, four Hindi and four mixed-language reflections. They pass through the application validator, journal placement checks and the real SQL migrations in an isolated in-memory database. Labels specify expected building and room, pending questions and rejection reasons independently. Each update runs twice.
+
+| Check | Result |
+| --- | --- |
+| Exact building sets and rooms | 12/12 |
+| Pending choices | Two building questions and one topic question, all expected |
+| Duplicate growth or inferred milestones | None |
+| Malformed siblings | Invalid Java topic and fabricated Python claim rejected, Guitar retained |
+
+These checks establish how the app handles supplied observations. They cannot establish how often Gemini produces those observations. The 11/12 accuracy target and zero invented achievements remain unverified for fresh model outputs.
+
+The archived 0.6 LIVE-REPORT at commit `663c613` recorded 23/30 exact sets including failures. Four requests returned 503. Of 26 successful replies, three gave Python credit for ambiguous inheritance work. No local veto is added. One voice interpretation failed with 503. Keep live model and end-to-end checks on hold until explicitly requested.

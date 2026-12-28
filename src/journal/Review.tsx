@@ -1,3 +1,4 @@
+import { practice, pending } from "./placement";
 import { useState } from "react";
 import type { Activity } from "../companion/semantic";
 import type { Candidate } from "../companion/interpret";
@@ -13,15 +14,6 @@ export type Note = {
   created_at: string;
   rejections: number;
 };
-export const practice = (a: Activity) =>
-  ["practised", "attempted"].includes(a.status);
-export function pending(a: Activity, skills: Candidate[]) {
-  const s = skills.find((s) => s.id === a.skillId);
-  return (
-    practice(a) &&
-    (!s || (!!s.roadmap && !s.roadmap.some((t) => t.id === a.topicId)))
-  );
-}
 export function summary(n: Note, skills: Candidate[]) {
   if (n.deleted_at) return "In trash";
   if (n.undone) return "Growth undone";
