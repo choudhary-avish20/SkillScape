@@ -38,4 +38,4 @@ With Chrome installed and `npm run dev` serving http://localhost:3000, run `npm 
 
 ## Phase 2 development
 
-See [the interpretation contract and decisions](docs/phase-2.md). Set `SARVAM_API_KEY` only in the server environment or ignored `.env.local`. Restart Next.js after changing it. Use `npm test` for provider fixtures without spending credits. The existing journal remains available without a Sarvam key.
+See [the interpretation contract and decisions](docs/phase-2.md). Set `GEMINI_API_KEY` for placement and `SARVAM_API_KEY` for transcription only in the server environment or ignored `.env.local`. Restart Next.js after changing it. Use `npm test` for provider fixtures without spending credits. Saving notes works even when classification is unavailable.

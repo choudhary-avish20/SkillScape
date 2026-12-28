@@ -608,3 +608,54 @@
   display: block;
   margin-bottom: 12px;
 }
+.saved-note {
+  position: absolute;
+  bottom: 100px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  max-width: 94vw;
+  width: max-content;
+  z-index: 6;
+  padding: 4px 8px;
+}
+.city-app .saved-note button {
+  padding: 6px 9px;
+}
+.city-app .note-row,
+.city-app .change-placement {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 12px 0;
+  border-bottom: 1px solid #d7dccc;
+  overflow-wrap: anywhere;
+}
+.note-row span {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.placement {
+  padding: 14px;
+  background: #eef3e6;
+  border-radius: 14px;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 480px) {
+  .city-app .dock {
+    gap: 5px;
+    max-width: 98vw;
+  }
+  .city-app .dock .icon {
+    width: 43px;
+    height: 46px;
+    padding: 6px;
+  }
+  .city-app .dock .primary {
+    padding: 10px;
+    font-size: 14px;
+  }
+}

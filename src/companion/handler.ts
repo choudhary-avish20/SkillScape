@@ -1,8 +1,8 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import {
-  catalog,
-  extract,
-  validNote,
+  classify,
+  model,
+  uuid,
   type Candidate,
   type Outcome,
 } from "./interpret.ts";
@@ -87,50 +87,63 @@ export async function interpretRequest(
   req: Request,
   config: Config,
   send: typeof fetch = fetch,
+  infer = classify,
 ) {
   if (!req.headers.get("authorization")) return fail(401, "sign_in_required");
-  if (
-    !req.headers
-      .get("content-type")
-      ?.toLowerCase()
-      .startsWith("application/json")
-  )
+  if (!req.headers.get("content-type")?.startsWith("application/json"))
     return fail(415, "expected_json");
-  if (Number(req.headers.get("content-length")) > 65536)
-    return fail(413, "note_too_large");
+  if (Number(req.headers.get("content-length")) > 1024)
+    return fail(413, "invalid_request");
+  const payload = await req.json().catch(() => null);
+  if (!payload || !uuid.test(payload.id) || !uuid.test(payload.requestId))
+    return fail(400, "invalid_request");
   return authenticated(req, config, send, async (ctx) => {
-    const { db, userId, apiKey } = ctx;
-    const note: unknown = await req.json().catch(() => null);
-    if (!validNote(note)) return fail(400, "invalid_note");
-    let query = db
+    const { db, userId } = ctx;
+    const { data: note } = await db
+      .from("journal_notes")
+      .select("*")
+      .eq("id", payload.id)
+      .eq("owner_id", userId)
+      .is("deleted_at", null)
+      .maybeSingle();
+    if (!note) return fail(404, "missing_note");
+    if (note.observations !== null || note.undone)
+      return respond(200, { saved: true });
+    let q = db
       .from("skills")
       .select("id,name,roadmap")
       .eq("owner_id", userId)
       .order("plot")
       .limit(101);
-    if (note.skillId) query = query.eq("id", note.skillId);
-    const { data, error: loadError } = await query;
-    if (loadError || !data) return fail(503, "skills_unavailable");
-    const skills = data as Candidate[];
-    if (!skills.length) return fail(404, "no_matching_skill");
-    if (note.topicId && !skills[0].roadmap?.some((t) => t.id === note.topicId))
-      return fail(400, "invalid_topic");
-    if (
-      skills.length > 100 ||
-      JSON.stringify(catalog(skills, note)).length > 24000
-    )
-      return fail(413, "narrow_selection");
-
-    return metered(ctx, note.requestId, "sarvam-105b", async () => {
-      const { allocations, usage } = await extract(note, skills, apiKey, send);
-      return {
-        usage,
-        data: {
-          requestId: note.requestId,
-          allocations,
-          requiresConfirmation: true,
-        },
-      };
+    if (note.scope_id) q = q.eq("id", note.scope_id);
+    const { data, error } = await q;
+    if (error || !data?.length || data.length > 100)
+      return fail(422, "catalogue");
+    return metered(ctx, payload.requestId, model, async () => {
+      const { usage, result } = await infer(
+        ctx.apiKey,
+        note.body,
+        data as Candidate[],
+      );
+      if (result && usage.outcome === "ok") {
+        const { data: updated, error } = await db
+          .from("journal_notes")
+          .update({
+            observations: result.observations,
+            rejections: result.rejected.length,
+          })
+          .eq("owner_id", userId)
+          .eq("id", note.id)
+          .eq("revision", note.revision)
+          .select("id")
+          .maybeSingle();
+        if (error || !updated)
+          return {
+            usage: { ...usage, outcome: "unavailable" as const },
+            data: {},
+          };
+      }
+      return { usage, data: { saved: true } };
     });
   });
 }

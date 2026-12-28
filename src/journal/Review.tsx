@@ -1,187 +1,274 @@
-import type { Allocation, Candidate } from "../companion/interpret";
-import { client } from "../lib/supabase/client";
-
-type Fields = Pick<
-  Allocation,
-  "progress" | "blocker" | "intention" | "evidence"
->;
-export type ReviewState = {
-  options: Allocation[];
-  message: string;
-  skill: string;
-  topic: string;
-  fields: Fields;
+import { useState } from "react";
+import type { Activity } from "../companion/semantic";
+import type { Candidate } from "../companion/interpret";
+export type Note = {
+  id: string;
+  body: string;
+  transcript: string | null;
+  scope_id: string | null;
+  observations: Activity[] | null;
+  revision: number;
+  undone: boolean;
+  deleted_at: string | null;
+  created_at: string;
+  rejections: number;
 };
-const empty = { progress: "", blocker: "", intention: "", evidence: "" };
-function placement(options: Allocation[], skill: string, topic?: string) {
-  const match = options.find((a) => a.skillId === skill);
-  const { progress, blocker, intention, evidence } = match ?? empty;
-  return {
-    skill,
-    topic: topic ?? match?.topicId ?? "",
-    fields: { progress, blocker, intention, evidence },
-  };
+export const practice = (a: Activity) =>
+  ["practised", "attempted"].includes(a.status);
+export function pending(a: Activity, skills: Candidate[]) {
+  const s = skills.find((s) => s.id === a.skillId);
+  return (
+    practice(a) &&
+    (!s || (!!s.roadmap && !s.roadmap.some((t) => t.id === a.topicId)))
+  );
 }
-export async function interpret(
-  text: string,
-  skill: string,
-  topic: string,
-): Promise<ReviewState> {
-  const fallback = (message: string) => ({
-    message,
-    options: [],
-    ...placement([], skill, topic),
-  });
-  if (text.length > 12000)
-    return fallback(
-      "This reflection is too long to interpret. Assign it manually.",
-    );
-  try {
-    const token = (await client!.auth.getSession()).data.session?.access_token;
-    if (!token) throw Error();
-    const requestId = crypto.randomUUID();
-    const response = await fetch("/api/journal/interpret", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: "Bearer " + token,
-      },
-      body: JSON.stringify({
-        requestId,
-        text,
-        skillId: skill || undefined,
-        topicId: topic || undefined,
-      }),
-      signal: AbortSignal.timeout(30000),
-    });
-    if (response.status === 429)
-      return fallback(
-        "Request limit reached. You can assign this reflection manually.",
-      );
-    if (!response.ok) throw Error();
-    const data = await response.json();
-    if (data.requestId !== requestId || !Array.isArray(data.allocations))
-      throw Error();
-    const options: Allocation[] = data.allocations;
-    if (!options.length)
-      return {
-        options,
-        message:
-          "No skill matched this review. Check the skill filter or choose a building manually.",
-        ...placement([], ""),
-      };
-    if (options.length > 1)
-      return {
-        options,
-        message:
-          "Several skills matched. Choose one building to advance. The full reflection will be kept.",
-        ...placement(options, ""),
-      };
-    return {
-      options,
-      message:
-        "Check the suggested placement and correct any details before saving.",
-      ...placement(options, options[0].skillId, options[0].topicId ?? topic),
-    };
-  } catch {
-    return fallback(
-      "Interpretation unavailable. You can assign this reflection manually.",
-    );
-  }
+export function summary(n: Note, skills: Candidate[]) {
+  if (n.deleted_at) return "In trash";
+  if (n.undone) return "Growth undone";
+  if (!n.observations) return "Saved · Retry placement";
+  const names = skills
+    .filter((s) =>
+      n.observations?.some(
+        (a) => practice(a) && !pending(a, skills) && a.skillId === s.id,
+      ),
+    )
+    .map((s) => s.name);
+  const open = n.observations.some((a) => pending(a, skills));
+  return (
+    [
+      names.length ? names.join(", ") + " updated" : "",
+      open ? "Choose placement" : "",
+      n.rejections ? "Check note" : "",
+    ]
+      .filter(Boolean)
+      .join(" · ") || "Journal saved"
+  );
 }
-
 export function Review({
-  value,
+  note: n,
   skills,
-  change,
+  patch,
+  retry,
+  processing,
 }: {
-  value: ReviewState;
+  note: Note;
   skills: Candidate[];
-  change: (v: ReviewState) => void;
+  patch: (change: Partial<Note>) => void;
+  retry: () => void;
+  processing: boolean;
 }) {
-  const { options, fields, skill, topic } = value;
-  const selected = skills.find((s) => s.id === skill);
+  const [manual, setManual] = useState(false);
+  const [edit, setEdit] = useState(false);
+  const [text, write] = useState(n.body);
+  const [choice, choose] = useState<number>();
+  const [building, select] = useState("");
+  const [deferred, defer] = useState<number[]>([]);
+  const rows: Activity[] = manual
+    ? [
+        ...(n.observations ?? []),
+        {
+          evidence: n.body,
+          status: "practised",
+          skillId: null,
+          topicId: null,
+          progress: null,
+          blocker: null,
+          intention: null,
+        },
+      ]
+    : (n.observations ?? []);
+  const idx = manual
+    ? rows.length - 1
+    : (choice ??
+      rows.findIndex((a, i) => pending(a, skills) && !deferred.includes(i)));
+  const current = rows[idx];
+  const id = building || current?.skillId || "";
+  const dest = skills.find((s) => s.id === id);
+  function assign(skillId: string | null, topicId: string | null) {
+    patch({
+      observations: rows.map((a, i) =>
+        i === idx ? { ...a, skillId, topicId } : a,
+      ),
+    });
+  }
   return (
     <>
-      <p role="status">{value.message}</p>
-      {options.length > 1 &&
-        options.map((a) => (
-          <button
-            type="button"
-            className="plain match-choice"
-            key={a.skillId}
-            aria-pressed={skill === a.skillId}
-            disabled={skill === a.skillId}
-            onClick={() =>
-              change({ ...value, ...placement(options, a.skillId) })
-            }
-          >
-            <strong>{skills.find((s) => s.id === a.skillId)?.name}</strong> ·{" "}
-            {a.evidence}
-          </button>
-        ))}
-      <label>
-        Building
-        <select
-          required
-          value={skill}
-          onChange={(e) =>
-            change({ ...value, ...placement(options, e.target.value) })
-          }
-        >
-          <option value="">Choose a skill</option>
-          {skills.map((s) => (
-            <option key={s.id} value={s.id}>
-              {s.name}
-            </option>
-          ))}
-        </select>
-      </label>
-      {selected?.roadmap && (
-        <label>
-          Topic
-          <select
-            required
-            value={topic}
-            onChange={(e) => change({ ...value, topic: e.target.value })}
-          >
-            <option value="">Choose a topic</option>
-            {selected.roadmap.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.unit} · {t.title}
-              </option>
-            ))}
-          </select>
-        </label>
+      <small>{new Date(n.created_at).toLocaleString()}</small>
+      <p className="excerpt">{n.body}</p>
+      {n.transcript && (
+        <details>
+          <summary>Original transcript</summary>
+          <p>{n.transcript}</p>
+        </details>
       )}
-      {skill && (
+      {n.deleted_at ? (
+        <button onClick={() => patch({ deleted_at: null })}>
+          Restore note
+        </button>
+      ) : processing ? (
+        <p role="status">Finding the right buildings…</p>
+      ) : edit ? (
         <>
-          {fields.evidence && <p className="excerpt">“{fields.evidence}”</p>}
-          {(["progress", "blocker", "intention"] as const).map((key) => (
-            <label key={key}>
-              {
-                {
-                  progress: "Practice or progress",
-                  blocker: "Blocker",
-                  intention: "Next step",
-                }[key]
-              }
-              <input
-                value={fields[key]}
-                maxLength={1200}
-                onChange={(e) =>
-                  change({
-                    ...value,
-                    fields: { ...fields, [key]: e.target.value },
-                  })
-                }
-              />
-            </label>
-          ))}
-          <small>
-            Saving adds one reflection to {selected?.name}. Topic completion
-            stays manual.
-          </small>
+          <textarea
+            aria-label="Edit note"
+            value={text}
+            maxLength={12000}
+            onChange={(e) => write(e.target.value)}
+          />
+          <small>Saving changes replaces previous placements.</small>
+          <button
+            disabled={!text.trim() || text === n.body}
+            onClick={() => patch({ body: text, rejections: 0 })}
+          >
+            Save changes
+          </button>
+          <button className="plain" onClick={() => setEdit(false)}>
+            Cancel
+          </button>
+        </>
+      ) : (
+        <>
+          <p>{summary(n, skills)}</p>
+          {n.undone ? (
+            <button onClick={() => patch({ undone: false })}>
+              Restore growth
+            </button>
+          ) : !n.observations && !manual ? (
+            <button onClick={retry}>Retry</button>
+          ) : (
+            <>
+              {current && (
+                <section className="placement">
+                  <p>“{current.evidence}”</p>
+                  {(!dest?.roadmap || choice !== undefined) && (
+                    <label>
+                      Which building was this for?
+                      <select
+                        value={id}
+                        onChange={(e) => {
+                          select(e.target.value);
+                          if (
+                            e.target.value &&
+                            !skills.find((s) => s.id === e.target.value)
+                              ?.roadmap
+                          )
+                            assign(e.target.value, null);
+                        }}
+                      >
+                        <option value="">Choose building</option>
+                        {skills
+                          .filter((s) => !n.scope_id || n.scope_id === s.id)
+                          .map((s) => (
+                            <option key={s.id} value={s.id}>
+                              {s.name}
+                            </option>
+                          ))}
+                      </select>
+                    </label>
+                  )}
+                  {dest?.roadmap && (
+                    <label>
+                      Which {dest.name} topic did you work on?
+                      <select
+                        value={
+                          current.skillId === id ? (current.topicId ?? "") : ""
+                        }
+                        onChange={(e) => {
+                          if (e.target.value) assign(id, e.target.value);
+                        }}
+                      >
+                        <option value="">Choose topic</option>
+                        {dest.roadmap.map((t) => (
+                          <option key={t.id} value={t.id}>
+                            {t.unit} · {t.title}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  )}
+                  <button
+                    className="plain"
+                    onClick={() => {
+                      setManual(false);
+                      defer([...deferred, idx]);
+                      choose(undefined);
+                      select("");
+                    }}
+                  >
+                    {choice === undefined && !manual
+                      ? "Leave pending"
+                      : "Cancel"}
+                  </button>
+                  {current.skillId && choice !== undefined && (
+                    <button
+                      className="plain"
+                      onClick={() => assign(null, null)}
+                    >
+                      Unassign
+                    </button>
+                  )}
+                </section>
+              )}
+              {rows.map(
+                (a, i) =>
+                  practice(a) &&
+                  i !== idx && (
+                    <button
+                      key={i}
+                      className="plain change-placement"
+                      onClick={() => {
+                        choose(i);
+                        select("");
+                      }}
+                    >
+                      {skills.find((s) => s.id === a.skillId)?.name ??
+                        "Choose building"}{" "}
+                      {skills
+                        .find((s) => s.id === a.skillId)
+                        ?.roadmap?.find((t) => t.id === a.topicId)?.title &&
+                        " · " +
+                          skills
+                            .find((s) => s.id === a.skillId)
+                            ?.roadmap?.find((t) => t.id === a.topicId)
+                            ?.title}{" "}
+                      · {a.evidence} · Change
+                    </button>
+                  ),
+              )}
+              {rows.some((a) => practice(a) && !pending(a, skills)) && (
+                <button
+                  className="plain"
+                  onClick={() => patch({ undone: true })}
+                >
+                  Undo growth
+                </button>
+              )}
+            </>
+          )}
+          {!n.undone &&
+            !manual &&
+            (!n.observations || n.rejections > 0 || !rows.some(practice)) && (
+              <button
+                className="plain"
+                onClick={() => {
+                  select("");
+                  setManual(true);
+                }}
+              >
+                Assign practice manually
+              </button>
+            )}
+          {!n.undone && (
+            <button className="plain" onClick={() => setEdit(true)}>
+              Edit note
+            </button>
+          )}
+          <button
+            className="plain"
+            onClick={() => patch({ deleted_at: new Date().toISOString() })}
+          >
+            Move to Trash
+          </button>
         </>
       )}
     </>

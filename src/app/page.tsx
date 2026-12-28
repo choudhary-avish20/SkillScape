@@ -1,5 +1,5 @@
 "use client";
-import { Review, interpret, type ReviewState } from "../journal/Review";
+import { Review, summary, type Note } from "../journal/Review";
 import { Identity, Sheet, Modal } from "./overlays";
 import {
   BookOpen,
@@ -10,6 +10,7 @@ import {
   Building2,
   Trees,
   Feather,
+  History as HistoryIcon,
   ArrowLeft,
 } from "lucide-react";
 import { citySites } from "../world/layout";
@@ -111,7 +112,7 @@ function Journal({ user }: { user: string }) {
   const [editing, edit] = useState(false);
   const [topicId, choose] = useState("");
   const [preview, previewDesign] = useState<Choice>();
-  const [fresh, markFresh] = useState<string>();
+  const [fresh, markFresh] = useState<string[]>();
   const [skills, setSkills] = useState<Skill[]>([]);
   const [entries, setEntries] = useState<Entry[]>([]);
   const [selected, select] = useState("");
@@ -122,20 +123,84 @@ function Journal({ user }: { user: string }) {
   const [transcript, keepTranscript] = useState("");
   const [draft, setDraft] = useState("");
   const [destination, target] = useState<{ skill: string; topic: string }>();
-  const [review, setReview] = useState<ReviewState>();
-  const journalSkill = skills.find((s) => s.id === review?.skill);
-  const journalTopic = journalSkill?.roadmap?.find(
-    (t) => t.id === review?.topic,
-  );
-  const canSave = journalSkill && (!journalSkill.roadmap || journalTopic);
+  const [notes, setNotes] = useState<Note[]>([]);
+  const [book, showBook] = useState<string>();
+  const [notice, announce] = useState<string>();
+  const [working, processNotes] = useState<string[]>([]);
+  const current = notes.find((n) => n.id === book);
+  const recent = notes.find((n) => n.id === notice);
   const scope = skills.find((s) => s.id === destination?.skill);
-  const [request, setRequest] = useState("");
+  const [request, setRequest] = useState(() => crypto.randomUUID());
+  async function refreshNotes() {
+    const all: Note[] = [];
+    for (;;) {
+      const { data } = await db
+        .from("journal_notes")
+        .select("*")
+        .eq("owner_id", user)
+        .order("created_at", { ascending: false })
+        .order("id")
+        .range(all.length, all.length + 499)
+        .throwOnError();
+      all.push(...data);
+      if (data.length < 500) break;
+    }
+    setNotes(all);
+  }
+  async function classify(id: string) {
+    processNotes((prev) => [...prev, id]);
+    try {
+      const token = (await db.auth.getSession()).data.session?.access_token;
+      if (token)
+        await fetch("/api/journal/interpret", {
+          method: "POST",
+          headers: {
+            Authorization: "Bearer " + token,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ id, requestId: crypto.randomUUID() }),
+          signal: AbortSignal.timeout(70000),
+        });
+    } catch {
+      /* The persisted note remains retryable. */
+    } finally {
+      try {
+        await load(id);
+      } catch {
+        report("Saved. Refresh to see your journal.");
+      }
+      processNotes((prev) => prev.filter((n) => n !== id));
+    }
+  }
+  function patch(n: Note, change: Partial<Note>) {
+    void run(async () => {
+      const { data } = await db
+        .from("journal_notes")
+        .update(change)
+        .eq("id", n.id)
+        .eq("revision", n.revision)
+        .select("*")
+        .maybeSingle()
+        .throwOnError();
+      if (!data) {
+        await load();
+        throw Error("This note changed. Please check it again.");
+      }
+      setNotes((list) => list.map((item) => (item.id === n.id ? data : item)));
+      announce(n.id);
+      if (change.body) {
+        showBook(undefined);
+        void classify(n.id);
+      } else await load(n.id);
+    });
+  }
+
   const skill = skills.find((s) => s.id === selected) ?? skills[0];
   const [world, setWorld] = useState<{
     seed: string;
     generator_version: number;
   }>();
-  async function load() {
+  async function load(animate?: string) {
     const { data } = await db
       .from("skills")
       .select("id,name,plot,roadmap,design,palette,started")
@@ -149,7 +214,7 @@ function Journal({ user }: { user: string }) {
         .eq("owner_id", user)
         .single()
         .throwOnError();
-      await history();
+      await Promise.all([history(animate), refreshNotes()]);
       setWorld(world);
     }
     setSkills(data);
@@ -168,7 +233,7 @@ function Journal({ user }: { user: string }) {
   useEffect(() => {
     void run(load);
   }, [user]);
-  async function history() {
+  async function history(animate?: string) {
     const all: Entry[] = [];
     for (;;) {
       const { data } = await db
@@ -182,6 +247,17 @@ function Journal({ user }: { user: string }) {
       all.push(...data);
       if (data.length < 500) break;
     }
+    markFresh(
+      animate && !window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? all
+            .filter(
+              (e) =>
+                e.note_id === animate &&
+                !entries.some((old) => old.id === e.id),
+            )
+            .map((e) => e.id)
+        : undefined,
+    );
     setEntries(all);
   }
   async function updateEntry(entry: Entry, patch: Change) {
@@ -344,6 +420,51 @@ function Journal({ user }: { user: string }) {
         }}
       />
       <Identity user={user} logout={() => void db.auth.signOut()} />
+      {book && (
+        <Modal
+          title={current ? "Reflection" : "My journal"}
+          busy={busy}
+          close={() => {
+            showBook(undefined);
+            report("");
+          }}
+        >
+          {error && <p role="alert">{error}</p>}
+          {current ? (
+            <>
+              <button className="plain" onClick={() => showBook("all")}>
+                All notes
+              </button>
+              <Review
+                key={current.id + current.revision}
+                note={current}
+                skills={skills}
+                patch={(change) => patch(current, change)}
+                processing={working.includes(current.id)}
+                retry={() => void classify(current.id)}
+              />
+            </>
+          ) : notes.length ? (
+            notes.map((n) => (
+              <button
+                className="plain note-row"
+                key={n.id}
+                onClick={() => showBook(n.id)}
+              >
+                <small>
+                  {new Date(n.created_at).toLocaleDateString()} ·{" "}
+                  {working.includes(n.id)
+                    ? "Finding buildings…"
+                    : summary(n, skills)}
+                </small>
+                <span>{n.body}</span>
+              </button>
+            ))
+          ) : (
+            <p>Your saved notes will appear here.</p>
+          )}
+        </Modal>
+      )}
       {!panel && (
         <>
           <button
@@ -399,9 +520,42 @@ function Journal({ user }: { user: string }) {
               </button>
             </aside>
           )}
+          {recent && !composing && !book && (
+            <div role="status" className="card saved-note">
+              <button className="plain" onClick={() => showBook(recent.id)}>
+                {working.includes(recent.id)
+                  ? "Saved · Finding buildings…"
+                  : summary(recent, skills)}
+              </button>
+              {!recent.undone &&
+                entries.some((e) => e.note_id === recent.id) && (
+                  <button
+                    className="plain"
+                    disabled={busy}
+                    onClick={() => patch(recent, { undone: true })}
+                  >
+                    Undo
+                  </button>
+                )}
+              <button
+                aria-label="Dismiss"
+                className="plain"
+                onClick={() => announce(undefined)}
+              >
+                ×
+              </button>
+            </div>
+          )}
           <div className="dock">
             {skills.length ? (
               <>
+                <button
+                  className="card icon"
+                  aria-label="My journal"
+                  onClick={() => showBook("all")}
+                >
+                  <HistoryIcon />
+                </button>
                 <button
                   className="primary"
                   disabled={busy}
@@ -782,6 +936,7 @@ function Journal({ user }: { user: string }) {
               skill={skill}
               skills={skills}
               entries={entries}
+              openNote={showBook}
               save={updateEntry}
             />
           )}
@@ -789,7 +944,7 @@ function Journal({ user }: { user: string }) {
       )}
       {skills.length > 0 && composing && (
         <Modal
-          title={review ? "Review reflection" : "Journal entry"}
+          title="Journal entry"
           busy={busy}
           close={() => {
             compose(false);
@@ -798,7 +953,7 @@ function Journal({ user }: { user: string }) {
           }}
         >
           {error && <p role="alert">{error}</p>}
-          {voice && !review && (
+          {voice && (
             <Recorder
               onActive={setRecording}
               onText={(text) => {
@@ -823,182 +978,111 @@ function Journal({ user }: { user: string }) {
             onSubmit={(e) => {
               e.preventDefault();
               if (busy || recording || !draft.trim()) return;
-              if (!review) {
-                showVoice(false);
-                void run(async () => {
-                  setReview(
-                    await interpret(
-                      draft,
-                      scope?.id ?? "",
-                      scope?.roadmap?.find((t) => t.id === destination?.topic)
-                        ?.id ?? "",
-                    ),
-                  );
-                  setRequest(crypto.randomUUID());
-                });
-                return;
-              }
-              if (!canSave || !journalSkill) return;
-              const room = journalTopic?.room ?? null;
               void run(async () => {
-                const { data: inserted } = await db
-                  .from("entries")
+                const { data } = await db
+                  .from("journal_notes")
                   .upsert(
                     {
                       id: request,
-                      skill_id: journalSkill.id,
                       body: draft,
-                      progress: review.fields.progress.trim() || null,
-                      blocker: review.fields.blocker.trim() || null,
-                      intention: review.fields.intention.trim() || null,
-                      evidence: review.fields.evidence || null,
-                      ...(transcript ? { transcript } : {}),
-                      room,
-                      topic_id: journalTopic?.id ?? null,
+                      transcript: transcript || null,
+                      scope_id: scope?.id ?? null,
                     },
                     { ignoreDuplicates: true },
                   )
                   .select("*")
                   .maybeSingle()
                   .throwOnError();
-                if (inserted) {
-                  const reduced = window.matchMedia(
-                    "(prefers-reduced-motion: reduce)",
-                  ).matches;
-                  markFresh(reduced ? undefined : inserted.id);
-                  setEntries((rows) => [inserted, ...rows]);
-                  if (journalTopic)
-                    setSkills((list) =>
-                      list.map((s) =>
-                        s.id === journalSkill.id ? { ...s, started: true } : s,
-                      ),
+                if (data)
+                  setNotes((list) => [
+                    data,
+                    ...list.filter((n) => n.id !== request),
+                  ]);
+                else {
+                  const { data: existing } = await db
+                    .from("journal_notes")
+                    .select("body")
+                    .eq("id", request)
+                    .single()
+                    .throwOnError();
+                  if (existing.body !== draft) {
+                    setRequest(crypto.randomUUID());
+                    throw Error(
+                      "The previous version was saved. Save again to keep this new note separately.",
                     );
-                } else {
-                  markFresh(undefined);
-                  await load();
+                  }
+                  await refreshNotes();
                 }
                 setDraft("");
                 keepTranscript("");
                 showVoice(false);
                 target(undefined);
-                setReview(undefined);
-                select(journalSkill.id);
-                choose(journalTopic?.id ?? "");
                 compose(false);
                 setPanel(null);
-                focus(journalSkill.plot);
-                setSidebar(false);
+                announce(request);
+                setRequest(crypto.randomUUID());
+                void classify(request);
               });
             }}
           >
-            {review ? (
-              <>
-                <details>
-                  <summary>Full reflection</summary>
-                  <p className="excerpt">{draft}</p>
-                </details>
-                <Review
-                  skills={skills}
-                  value={review}
-                  change={(next) => {
-                    setReview(next);
-                    setRequest(crypto.randomUUID());
-                    report("");
-                  }}
-                />
-                <button disabled={!canSave || busy}>Save reflection</button>
-                <button
-                  type="button"
-                  className="plain"
-                  onClick={() => {
-                    setReview(undefined);
-                    report("");
-                  }}
-                >
-                  Edit reflection
-                </button>
-              </>
-            ) : (
-              <>
-                <label>
-                  Look for practice in
-                  <select
-                    value={scope?.id ?? ""}
-                    onChange={(e) =>
-                      target({ skill: e.target.value, topic: "" })
-                    }
-                  >
-                    <option value="">All skills</option>
-                    {skills.map((s) => (
-                      <option key={s.id} value={s.id}>
-                        {s.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                {scope?.roadmap && (
-                  <label>
-                    Topic
-                    <select
-                      value={destination?.topic ?? ""}
-                      onChange={(e) =>
-                        target({ skill: scope.id, topic: e.target.value })
-                      }
-                    >
-                      <option value="">All topics</option>
-                      {scope.roadmap.map((t) => (
-                        <option key={t.id} value={t.id}>
-                          {t.unit} · {t.title}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                )}
-                <label>
-                  What did you practise?
-                  <textarea
-                    required
-                    value={draft}
-                    onChange={(e) => setDraft(e.target.value)}
-                  />
-                </label>
-                <small>
-                  Review sends your reflection and matching skill and topic
-                  names to Sarvam. Your city changes only after saving.
-                </small>
-                <button
-                  disabled={
-                    busy ||
-                    recording ||
-                    !draft.trim() ||
-                    transcript.length > 12000
-                  }
-                >
-                  {busy ? "Reading reflection…" : "Review reflection"}
-                </button>
-                {!voice && !transcript && (
-                  <button
-                    className="plain voice-link"
-                    type="button"
-                    onClick={() => showVoice(true)}
-                  >
-                    <Mic /> Record instead
-                  </button>
-                )}
-                {transcript && (
-                  <button
-                    className="plain"
-                    type="button"
-                    onClick={() => {
-                      keepTranscript("");
-                      setRequest(crypto.randomUUID());
-                    }}
-                  >
-                    Remove original transcript
-                  </button>
-                )}
-              </>
-            )}{" "}
+            {scope && (
+              <button
+                type="button"
+                className="plain"
+                onClick={() => target({ skill: "", topic: "" })}
+              >
+                {scope.name} only ×
+              </button>
+            )}
+            <label>
+              What did you practise?
+              <textarea
+                required
+                maxLength={12000}
+                value={draft}
+                onChange={(e) => setDraft(e.target.value)}
+              />
+            </label>
+            <button
+              disabled={
+                busy ||
+                recording ||
+                !draft.trim() ||
+                draft.length > 12000 ||
+                transcript.length > 12000
+              }
+            >
+              Save
+            </button>
+            {draft.length > 12000 && (
+              <p role="alert">
+                Shorten this note to 12,000 characters before saving.
+              </p>
+            )}
+            <small>
+              Gemini matches your note to your skills. You can undo updates.
+            </small>
+            {!voice && !transcript && (
+              <button
+                className="plain voice-link"
+                type="button"
+                onClick={() => showVoice(true)}
+              >
+                <Mic /> Record instead
+              </button>
+            )}
+            {transcript && (
+              <button
+                className="plain"
+                type="button"
+                onClick={() => {
+                  keepTranscript("");
+                  setRequest(crypto.randomUUID());
+                }}
+              >
+                Remove original transcript
+              </button>
+            )}
           </form>
         </Modal>
       )}

@@ -167,6 +167,7 @@ function Editor({
 }
 
 export function History({
+  openNote,
   skill,
   skills,
   entries,
@@ -175,6 +176,7 @@ export function History({
   skill: Destination;
   skills: Destination[];
   entries: Entry[];
+  openNote: (id: string) => void;
   save: Save;
 }) {
   const [trash, showTrash] = useState(false);
@@ -254,7 +256,11 @@ export function History({
                 <p>{e.transcript}</p>
               </details>
             )}
-            {trash ? (
+            {e.note_id ? (
+              <button className="plain" onClick={() => openNote(e.note_id!)}>
+                Open note
+              </button>
+            ) : trash ? (
               <>
                 <small>
                   Restore before {new Date(expiresAt(e)).toLocaleString()}

@@ -1,4 +1,5 @@
 export type Entry = {
+  note_id?: string | null;
   id: string;
   skill_id: string;
   topic_id?: string | null;

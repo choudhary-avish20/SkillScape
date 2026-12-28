@@ -2,7 +2,19 @@
 
 Branch `phase2-sarvam` starts at merged Phase 1 commit `89f1b6c`. Keep the phase separate from main until explicitly asked to merge.
 
-## Decisions · 26 December 2026
+## Current workflow · 28 December 2026
+
+**The learner journals. The AI understands. The city grows.** This section supersedes the earlier single-building reviews and 0.5 experiments.
+
+1. Save typed or corrected text immediately to `journal_notes` with a stable UUID. Keep the optional original Saaras transcript separately. No audio is persisted.
+2. The browser calls `POST /api/journal/interpret` with a bearer token, saved note `id` and fresh `requestId`. The server loads the owner’s note and permitted catalogue. Gemini 3.5 Flash-Lite receives the full reviewed text and temporary skill and topic IDs in a single non-stored interaction. The SDK makes one attempt. Speech remains with Saaras.
+3. Validate literal quotes, supporting fields, skill and topic membership for each observation. Preserve valid siblings. No local similarity score, splitter or ambiguity veto. A confident misclassification can still happen. Open My journal to correct it.
+4. The database checks ownership and maps curriculum rooms. Only attempts and practice with resolved destinations grow. The first resolved topic per building determines its room. Keep every observation on the source note. One entry per note and building prevents duplicate growth. Undo retains the note. Changing its wording clears placements and starts fresh classification.
+5. Unresolved work stays pending until a learner answers. A failed or interrupted request leaves a saved note with Retry or manual placement. Processing uses the browser request and does not run a scheduled worker. Revisions prevent stale answers overwriting later decisions.
+
+Applied migration `20261228132913` to skillscape-dev and verified an authenticated synthetic projection in a rolled-back transaction. Restored the previously applied excerpt migration to keep fresh installs aligned. Offline browser checks intercept provider and database requests. New live Gemini quality checks remain open.
+
+## Historical decisions · 26 December 2026
 
 - Interpret typed reflections automatically on submission. Do not send keystrokes, require a separate AI action or process previous entries in the background.
 - Accept both general and skill-specific input. Preserve the learner's words in the body or transcript. Discard audio after transcription and never put it in the journal database.
@@ -22,7 +34,7 @@ Migration `20261226140049` adds optional transcript, progress, blocker, intentio
 ## Checks and next steps
 
 - 26 December · Applied the migration to skillscape-dev. A rolled-back SQL check verified structured storage and cross-owner isolation. The production route rejected an unauthenticated request. Type checking, the production build and 19 tests passed. The compiled static assets contained no configured provider key.
-- Live calibration is separate from automated tests. With approval, `node --env-file=.env.local scripts/sarvam-sample.mjs --live` sends one synthetic note directly through the provider adapter and reports model, tokens, latency and proposed assignments. Check actual credits in the provider dashboard. Never substitute personal journal history for this fixture.
+- Live calibration is separate from automated tests. With approval, `node --env-file=.env.local scripts/gemini-sample.mjs --live` sends one synthetic note directly through the provider adapter and reports model, tokens, latency and proposed assignments. Check actual credits in the provider dashboard. Never substitute personal journal history for this fixture.
 - 2.2 adds microphone capture and transcript correction. 2.3 connects typed and spoken submissions to automatic interpretation and confirmation. The confirmation step advances one building.
 - 2.4 imports a syllabus for review. 2.5 evaluates mixed-skill attribution on 12 labelled cases before enabling general splitting. Target at least 11 exact skill sets and zero invented achievements. 2.6 adds linked summaries and verifies manual recovery during outages.
 
@@ -65,4 +77,4 @@ A synthetic Hindi-English note combined study, a future plan, an activity absent
 
 With an OOP topic the revised prompt returned Python and Painting (413 ms). Without it the result was Code and Painting (461 ms). Both retained the painting blocker. The longer prompt increased input tokens from 396 to 615 in the paired test. These are individual synthetic checks. The original user recording and real curriculum were not replayed.
 
-For an explicitly approved paid retest, run `node --env-file=.env.local scripts/sarvam-mixed.mjs --live topic` or substitute `general` to omit OOP. Each command makes one call. The offline test covers validation only.
+For an explicitly approved paid retest, run `node --env-file=.env.local scripts/gemini-mixed.mjs --live topic` or substitute `general` to omit OOP. Each command makes one call. The offline test covers validation only.
