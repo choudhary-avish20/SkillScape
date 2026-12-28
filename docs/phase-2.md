@@ -13,9 +13,9 @@ Branch `phase2-sarvam` starts at merged Phase 1 commit `89f1b6c`. Keep the phase
 
 `POST /api/journal/interpret` accepts JSON and a Supabase access token in the Authorization Bearer header. Submit a fresh UUID in `requestId` and 1–12,000 characters in `text`. Include `skillId` to scope to one building and optionally `topicId` to narrow its curriculum. Omit both for general capture.
 
-The server verifies the session and loads the owner’s skills, optionally scoped to a building and topic. The approved 0.5.1 workflow sends only numbered excerpts of the reviewed input to Sarvam. Skill names spoken or typed by the learner remain in the excerpts. The catalogue, internal identifiers and earlier entries stay local.
+The server verifies the session, scopes skill lookup to its owner, and sends the note with candidate names, units, topic labels and local codes to Sarvam. No user ID, database ID or previous reflections are included. The server maps codes back to trusted IDs and room numbers. A freeform skill has a null room. A curriculum match with no topic needs manual placement. The server checks literal supporting excerpts, but this does not prove their meaning.
 
-The response contains `requestId`, `requiresConfirmation`, resolved `allocations` and a `review` row per clause. Each allocation holds skill and topic IDs, room, evidence, progress, blocker and intention. Empty allocations can still include reviewable work. No journal writes or rewards occur in this route. Failures return an error code and `manualSave: true`. A duplicate request ID returns 409 without repeating the provider call. There is no cached draft.
+The response contains `requestId`, `requiresConfirmation` and an array of proposed `allocations`. Each holds skill and topic IDs, room, evidence, progress, blocker and intention. An empty array means no clear match. No journal writes or rewards occur in this route. Failures return an error code and `manualSave: true`. A duplicate request ID returns 409 without repeating the provider call. There is no cached draft.
 
 Migration `20261226140049` adds optional transcript, progress, blocker, intention and evidence fields. Old notes retain their body. Editing text or changing assignment clears stale derived fields. The original transcript is insert-only. Per-account usage tracks request ID, time, model, outcome, latency and token counts without note content. The initial limits are six reservations per minute and sixty per rolling day, including failed requests. The provider timeout is 20 seconds. Usage data is operational telemetry, not a billing statement.
 
@@ -66,15 +66,3 @@ A synthetic Hindi-English note combined study, a future plan, an activity absent
 With an OOP topic the revised prompt returned Python and Painting (413 ms). Without it the result was Code and Painting (461 ms). Both retained the painting blocker. The longer prompt increased input tokens from 396 to 615 in the paired test. These are individual synthetic checks. The original user recording and real curriculum were not replayed.
 
 For an explicitly approved paid retest, run `node --env-file=.env.local scripts/sarvam-mixed.mjs --live topic` or substitute `general` to omit OOP. Each command makes one call. The offline test covers validation only.
-
-## 28 December · Hybrid classification and local placement
-
-Approved reference on the independent prototype branch at `f35d1c1`. This replaces direct assignment for typed notes and corrected transcripts.
-
-- Split one note into 1–96 clauses. Additional Hindi verb boundaries handle the longer synthetic mixed-language regression. Sarvam 105B returns one of six statuses for each key. Never accept provider-generated evidence, progress or identifiers.
-- Decode by key. Preserve valid siblings when a status is missing or invalid. Apply local safeguards for skipped work, other people, plans and uncertainty. Keep diagnostics limited to version, outcome, reasons, counts, timing and tokens.
-- Rank eligible excerpts with names, aliases, topic phrases and TF-IDF cosine similarity. Ask for placement below 0.45 support or 0.16 separation. Ambiguous or mismatched curriculum topics need an explicit choice. Only a supported adjacent technical continuation can inherit context.
-- Check or remove excerpts, choose a building and topic, and correct the details. Use Edit reflection to adjust sentence boundaries before requesting a fresh review. The full reviewed text remains in the entry. One confirmation writes one entry. Topic completion is separate.
-- Migration `20261228084745` adds optional ordered `evidence_spans` for multiple quotes. The original evidence field retains the first quote. Database checks reject fabricated, overlapping or out-of-order spans and clear stale spans after edits or reassignment. Applied to skillscape-dev and verified with a synthetic authenticated insert inside a rolled-back transaction.
-
-Offline verification passed 45 tests including labelled clause replays, partial replies, topic conflicts, grouping, ownership and retries. Browser tests at 1280 and 390 pixels simulated speech, classification and persistence. Type checking and the production build passed. No paid calls were made. The prototype’s 23/24 result used known batched examples. Individual live notes, new speakers, latency, cost and manual corrections still need evaluation in the app.

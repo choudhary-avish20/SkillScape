@@ -1,7 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { interpretRequest } from "../src/companion/handler.ts";
-import { validNote, extract } from "../src/companion/interpret.ts";
+import {
+  validate,
+  validNote,
+  extract,
+  prompt,
+} from "../src/companion/interpret.ts";
 
 const user = crypto.randomUUID();
 const skill = {
@@ -16,7 +21,15 @@ const note = {
   requestId: crypto.randomUUID(),
   skillId: skill.id,
 };
-const content = JSON.stringify({ n0c1: "planned", n0c0: "practised" });
+const item = {
+  skill: "s0",
+  topic: "t0",
+  evidence: "Python loops practice kiye",
+  progress: "Practised loops",
+  blocker: "",
+  intention: "",
+};
+const content = JSON.stringify({ allocations: [item] });
 const config = {
   apiKey: "test-only",
   url: "https://example.supabase.co",
@@ -28,7 +41,7 @@ const request = (body: unknown = note, auth = "Bearer abc") =>
     headers: { authorization: auth, "content-type": "application/json" },
     body: JSON.stringify(body),
   });
-test("bound note scope and reject invalid identifiers", () => {
+test("bound note scope, exact supporting text and real topic identifiers", () => {
   assert.ok(validNote(note));
   for (const invalid of [
     { text: " " },
@@ -38,6 +51,47 @@ test("bound note scope and reject invalid identifiers", () => {
     { requestId: "bad" },
   ])
     assert.equal(validNote({ ...note, ...invalid }), false);
+  const wire = JSON.stringify(prompt(note, [skill]));
+  assert.ok(!wire.includes(skill.id) && !wire.includes(skill.roadmap[0].id));
+  assert.equal(validate(content, note, [skill])[0].room, 5);
+  assert.deepEqual(validate({ allocations: [] }, note, [skill]), []);
+  for (const invalid of [
+    { skill: "s1" },
+    { topic: "t9" },
+    { evidence: "invented" },
+    { room: 2 },
+    { blocker: false },
+  ])
+    assert.throws(() =>
+      validate({ allocations: [{ ...item, ...invalid }] }, note, [skill]),
+    );
+  assert.throws(() => validate({ allocations: [item, item] }, note, [skill]));
+});
+test("general input maps multiple skills to their own rooms without inferred milestones", () => {
+  const general = {
+    requestId: note.requestId,
+    text: "Python loops practice kiye. Played guitar.",
+  };
+  const second = { id: crypto.randomUUID(), name: "Guitar", roadmap: null };
+  const result = validate(
+    {
+      allocations: [
+        item,
+        {
+          ...item,
+          skill: "s1",
+          topic: "",
+          evidence: "Played guitar",
+          progress: "Guitar practice",
+        },
+      ],
+    },
+    general,
+    [skill, second],
+  );
+  assert.equal(result[1].skillId, second.id);
+  assert.equal(result[1].room, null);
+  assert.ok(!("milestone" in result[0]));
 });
 test("authenticated interpretation reserves once, stores usage only, and never inserts journal entries", async () => {
   const calls: string[] = [];
@@ -73,14 +127,7 @@ test("authenticated interpretation reserves once, stores usage only, and never i
     "/v2/chat/completions",
     "/rest/v1/interpretation_usage",
   ]);
-  assert.ok(
-    !wire.includes(user) &&
-      !wire.includes(skill.id) &&
-      !wire.includes("Basics"),
-  );
-  assert.deepEqual(JSON.parse(JSON.parse(wire).messages[1].content), [
-    { n0c0: "Aaj Python loops practice kiye", n0c1: "Kal guitar" },
-  ]);
+  assert.ok(!wire.includes(user));
   assert.deepEqual(usage, {
     outcome: "ok",
     input_tokens: 150,
@@ -90,8 +137,6 @@ test("authenticated interpretation reserves once, stores usage only, and never i
   const data = await res.json();
   assert.equal(data.requiresConfirmation, true);
   assert.equal(data.allocations[0].skillId, skill.id);
-  assert.equal(data.allocations[0].room, 5);
-  assert.equal(data.review[1].reason, "Excluded");
 });
 test("no provider call for missing auth, no key, foreign skills, rate limits or retries", async () => {
   assert.equal((await interpretRequest(request(note, ""), config)).status, 401);
@@ -145,31 +190,93 @@ test("provider errors never echo private input and return a manual fallback", as
   }
 });
 
-test("invalid envelopes, truncation and partial classification have distinct results", async () => {
-  const run = (content: string, finish_reason = "stop") =>
-    extract(note, [skill], "fake", async () =>
-      Response.json({ choices: [{ finish_reason, message: { content } }] }),
-    );
-  assert.equal((await run("{}", "length")).issue, "truncated");
-  assert.equal((await run("[]")).issue, "invalid_envelope");
-  const partial = await run('{"n0c0":"practised","extra":"practised"}');
-  assert.equal(partial.allocations.length, 1);
-  assert.equal(partial.review[1].status, "invalid");
-  assert.equal(
-    (await run('{"n0c0":"skipped","n0c1":"planned"}')).allocations.length,
-    0,
-  );
-});
-test("reject too many clauses before reserving usage", async () => {
-  let calls = 0;
-  const res = await interpretRequest(
-    request({ ...note, text: "hello! ".repeat(97) }),
-    config,
-    async () => {
-      calls++;
-      return Response.json({ id: user });
+test("live Hinglish regression: discard placeholder-only matches and keep the real blocker", () => {
+  const evidence =
+    "Aaj Python loops practice kiye, but nested loops abhi bhi confusing hain.";
+  const sample = {
+    requestId: crypto.randomUUID(),
+    text: evidence + " Guitar nahi bajaya. Kal Rust padhunga.",
+  };
+  const candidates = [
+    skill,
+    { id: "g", name: "Guitar", roadmap: null },
+    { id: "r", name: "Rust", roadmap: null },
+  ];
+  const missing = {
+    topic: "",
+    progress: "None",
+    blocker: "None",
+    intention: "None",
+  };
+  const allocations = [
+    {
+      ...item,
+      evidence,
+      progress: "confusing",
+      blocker: "nested loops abhi bhi confusing hain",
+      intention: "None",
     },
+    { ...missing, skill: "s1", evidence: "Guitar nahi bajaya." },
+    { ...missing, skill: "s2", evidence: "Kal Rust padhunga." },
+  ];
+  assert.deepEqual(validate({ allocations }, sample, candidates), [
+    {
+      skillId: skill.id,
+      topicId: skill.roadmap[0].id,
+      room: 5,
+      evidence,
+      progress: "",
+      blocker: "nested loops abhi bhi confusing hain",
+      intention: "",
+    },
+  ]);
+  for (const marker of ["None", "n/a", " Null ", "—", ""]) {
+    assert.deepEqual(
+      validate(
+        { allocations: [{ ...item, progress: marker, intention: "Tomorrow" }] },
+        note,
+        [skill],
+      ),
+      [],
+    );
+  }
+});
+
+test("mixed-script review retains separate study and practice excerpts without counting unrelated activities", () => {
+  const text = "आज joins पढ़े फिर दौड़ा और pottery कठिन लगी पर एक bowl बनाया";
+  const candidates = [
+    { id: "software", name: "Software", roadmap: null },
+    {
+      id: "sql",
+      name: "SQL",
+      roadmap: [{ id: "joins", unit: "Queries", title: "Joins", room: 3 }],
+    },
+    { id: "art", name: "Pottery", roadmap: null },
+    { id: "bike", name: "Cycling", roadmap: null },
+  ];
+  const result = validate(
+    {
+      allocations: [
+        { ...item, skill: "s1", progress: "joins पढ़े", evidence: "joins पढ़े" },
+        {
+          ...item,
+          skill: "s2",
+          topic: "",
+          progress: "एक bowl बनाया",
+          blocker: "pottery कठिन लगी",
+          evidence: "pottery कठिन लगी पर एक bowl बनाया",
+        },
+      ],
+    },
+    { text, requestId: crypto.randomUUID() },
+    candidates,
   );
-  assert.equal(res.status, 400);
-  assert.equal(calls, 1);
+  assert.deepEqual(
+    result.map((a) => [a.skillId, a.topicId, a.room]),
+    [
+      ["sql", "joins", 3],
+      ["art", null, null],
+    ],
+  );
+  assert.equal(result[1].blocker, "pottery कठिन लगी");
 });

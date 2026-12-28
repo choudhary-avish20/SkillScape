@@ -1,5 +1,4 @@
 "use client";
-import { quotes } from "../journal/proposals";
 import { Review, interpret, type ReviewState } from "../journal/Review";
 import { Identity, Sheet, Modal } from "./overlays";
 import {
@@ -128,10 +127,7 @@ function Journal({ user }: { user: string }) {
   const journalTopic = journalSkill?.roadmap?.find(
     (t) => t.id === review?.topic,
   );
-  const canSave =
-    journalSkill &&
-    (!journalSkill.roadmap || journalTopic) &&
-    (!review?.rows.some((r) => r.evidence) || review.included.length > 0);
+  const canSave = journalSkill && (!journalSkill.roadmap || journalTopic);
   const scope = skills.find((s) => s.id === destination?.skill);
   const [request, setRequest] = useState("");
   const skill = skills.find((s) => s.id === selected) ?? skills[0];
@@ -844,7 +840,6 @@ function Journal({ user }: { user: string }) {
               }
               if (!canSave || !journalSkill) return;
               const room = journalTopic?.room ?? null;
-              const evidence = quotes(review);
               void run(async () => {
                 const { data: inserted } = await db
                   .from("entries")
@@ -856,10 +851,7 @@ function Journal({ user }: { user: string }) {
                       progress: review.fields.progress.trim() || null,
                       blocker: review.fields.blocker.trim() || null,
                       intention: review.fields.intention.trim() || null,
-                      evidence: evidence[0] ?? null,
-                      ...(evidence.length > 1
-                        ? { evidence_spans: evidence }
-                        : {}),
+                      evidence: review.fields.evidence || null,
                       ...(transcript ? { transcript } : {}),
                       room,
                       topic_id: journalTopic?.id ?? null,
@@ -910,6 +902,7 @@ function Journal({ user }: { user: string }) {
                   value={review}
                   change={(next) => {
                     setReview(next);
+                    setRequest(crypto.randomUUID());
                     report("");
                   }}
                 />
@@ -970,9 +963,8 @@ function Journal({ user }: { user: string }) {
                   />
                 </label>
                 <small>
-                  Sarvam classifies excerpts from your reflection. SkillScape
-                  matches them to your skills locally. Your city changes only
-                  after saving.
+                  Review sends your reflection and matching skill and topic
+                  names to Sarvam. Your city changes only after saving.
                 </small>
                 <button
                   disabled={

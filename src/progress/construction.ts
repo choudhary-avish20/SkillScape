@@ -10,7 +10,6 @@ export type Entry = {
   progress?: string | null;
   blocker?: string | null;
   intention?: string | null;
-  evidence_spans?: string[] | null;
   evidence?: string | null;
   transcript?: string | null;
 };

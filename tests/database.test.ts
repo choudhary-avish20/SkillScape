@@ -28,12 +28,6 @@ grant usage on schema auth to authenticated;`);
   await db.exec(
     readFileSync("supabase/migrations/20261226164119_speech_usage.sql", "utf8"),
   );
-  await db.exec(
-    readFileSync(
-      "supabase/migrations/20261228084745_reflection_excerpts.sql",
-      "utf8",
-    ),
-  );
   await db.exec(`set role authenticated; set app.uid='${a}'; insert into worlds default values;
 insert into skills(id,name,plot) values ('${skill}','Rust',0)`);
   const course = crypto.randomUUID(),
@@ -65,27 +59,9 @@ insert into skills(id,name,plot) values ('${skill}','Rust',0)`);
     db.exec(`update skills set started=false where id='${course}'`),
     /locked/,
   );
-  const save = `insert into entries(id,skill_id,body,evidence_spans) values ('${entry}','${skill}','original',array['ori','inal']) on conflict(id) do nothing`;
+  const save = `insert into entries(id,skill_id,body) values ('${entry}','${skill}','original') on conflict(id) do nothing`;
   await db.exec(save);
   await db.exec(save);
-  assert.deepEqual(
-    (await db.query(`select evidence_spans from entries where id='${entry}'`))
-      .rows,
-    [{ evidence_spans: ["ori", "inal"] }],
-  );
-  for (const invalid of [
-    "array['invented']",
-    "array['inal','ori']",
-    "array['ori','ori']",
-    "array[null]",
-  ]) {
-    await assert.rejects(
-      db.exec(
-        `insert into entries(id,skill_id,body,evidence_spans) values(gen_random_uuid(),'${skill}','original',${invalid})`,
-      ),
-      /Excerpt/,
-    );
-  }
   await db.exec(
     `update entries set progress='attempted',evidence='original' where id='${entry}'`,
   );
@@ -96,10 +72,10 @@ insert into skills(id,name,plot) values ('${skill}','Rust',0)`);
   assert.deepEqual(
     (
       await db.query(
-        `select progress,evidence,evidence_spans from entries where id='${entry}'`,
+        `select progress,evidence from entries where id='${entry}'`,
       )
     ).rows,
-    [{ progress: null, evidence: null, evidence_spans: null }],
+    [{ progress: null, evidence: null }],
   );
   await db.exec(`update entries set body='original' where id='${entry}'`);
   await db.exec(

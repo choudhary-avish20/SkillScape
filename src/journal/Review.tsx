@@ -1,12 +1,27 @@
-import type { Candidate } from "../companion/interpret";
+import type { Allocation, Candidate } from "../companion/interpret";
 import { client } from "../lib/supabase/client";
-import {
-  choose,
-  initialReview,
-  suggested,
-  type ReviewState,
-} from "./proposals";
-export type { ReviewState } from "./proposals";
+
+type Fields = Pick<
+  Allocation,
+  "progress" | "blocker" | "intention" | "evidence"
+>;
+export type ReviewState = {
+  options: Allocation[];
+  message: string;
+  skill: string;
+  topic: string;
+  fields: Fields;
+};
+const empty = { progress: "", blocker: "", intention: "", evidence: "" };
+function placement(options: Allocation[], skill: string, topic?: string) {
+  const match = options.find((a) => a.skillId === skill);
+  const { progress, blocker, intention, evidence } = match ?? empty;
+  return {
+    skill,
+    topic: topic ?? match?.topicId ?? "",
+    fields: { progress, blocker, intention, evidence },
+  };
+}
 export async function interpret(
   text: string,
   skill: string,
@@ -14,9 +29,8 @@ export async function interpret(
 ): Promise<ReviewState> {
   const fallback = (message: string) => ({
     message,
-    rows: [],
-    ...choose([], skill),
-    topic,
+    options: [],
+    ...placement([], skill, topic),
   });
   if (text.length > 12000)
     return fallback(
@@ -44,23 +58,31 @@ export async function interpret(
       return fallback(
         "Request limit reached. You can assign this reflection manually.",
       );
+    if (!response.ok) throw Error();
     const data = await response.json();
-    if (!response.ok) {
-      const errors: Record<string, string> = {
-        truncated: "The classification was cut short.",
-        invalid_envelope: "The classification could not be read.",
-        clause_limit: "Use between 1 and 96 excerpts.",
-        timeout: "Classification timed out.",
-        narrow_selection: "Choose a smaller skill scope.",
-      };
-      return fallback(
-        (errors[data.error] ?? "Interpretation unavailable.") +
-          " You can assign practice manually.",
-      );
-    }
-    if (data.requestId !== requestId || !Array.isArray(data.review))
+    if (data.requestId !== requestId || !Array.isArray(data.allocations))
       throw Error();
-    return initialReview(data.review);
+    const options: Allocation[] = data.allocations;
+    if (!options.length)
+      return {
+        options,
+        message:
+          "No skill matched this review. Check the skill filter or choose a building manually.",
+        ...placement([], ""),
+      };
+    if (options.length > 1)
+      return {
+        options,
+        message:
+          "Several skills matched. Choose one building to advance. The full reflection will be kept.",
+        ...placement(options, ""),
+      };
+    return {
+      options,
+      message:
+        "Check the suggested placement and correct any details before saving.",
+      ...placement(options, options[0].skillId, options[0].topicId ?? topic),
+    };
   } catch {
     return fallback(
       "Interpretation unavailable. You can assign this reflection manually.",
@@ -77,125 +99,40 @@ export function Review({
   skills: Candidate[];
   change: (v: ReviewState) => void;
 }) {
-  const { rows, fields, skill, topic } = value;
-  const ids = suggested(rows);
+  const { options, fields, skill, topic } = value;
   const selected = skills.find((s) => s.id === skill);
-  function name(id: string) {
-    const s = skills.find((s) => s.id === id);
-    if (!s) return "";
-    return skills.filter((other) => other.name === s.name).length > 1
-      ? s.name + " · " + (skills.indexOf(s) + 1)
-      : s.name;
-  }
-  function assign(id: string) {
-    if (id !== skill) change({ ...value, ...choose(rows, id) });
-  }
   return (
     <>
       <p role="status">{value.message}</p>
-      {ids.length > 1 &&
-        ids.map((id) => (
+      {options.length > 1 &&
+        options.map((a) => (
           <button
             type="button"
-            key={id}
             className="plain match-choice"
-            aria-pressed={skill === id}
-            onClick={() => assign(id)}
+            key={a.skillId}
+            aria-pressed={skill === a.skillId}
+            disabled={skill === a.skillId}
+            onClick={() =>
+              change({ ...value, ...placement(options, a.skillId) })
+            }
           >
-            {name(id)}
+            <strong>{skills.find((s) => s.id === a.skillId)?.name}</strong> ·{" "}
+            {a.evidence}
           </button>
         ))}
-      {rows.length > 0 && (
-        <small>
-          Only checked excerpts count toward this save. To change where a
-          sentence splits, edit the reflection and add punctuation.
-        </small>
-      )}
-      <div className="clause-list">
-        {rows.map((r) => {
-          const included = value.included.includes(r.index);
-          const alternatives = r.alternatives
-            .map((a) => name(a.skillId))
-            .filter(Boolean);
-          const candidate = skills.find((s) => s.id === r.skillId);
-          const proposed = candidate?.roadmap?.find((t) => t.id === r.topicId);
-          return (
-            <section className="clause" key={r.index}>
-              <small>
-                {r.original && r.original !== r.status
-                  ? r.original + " → "
-                  : ""}
-                {r.status} · {r.reason}
-              </small>
-              <p>
-                {r.evidence || "Check this excerpt in the full reflection."}
-              </p>
-              {candidate ? (
-                <strong>
-                  {name(candidate.id)}
-                  {proposed && " · " + proposed.title}
-                </strong>
-              ) : (
-                alternatives.length > 0 && (
-                  <small>{alternatives.join(" or ")}</small>
-                )
-              )}
-              {skill && r.status === "planned" && r.intention && (
-                <button
-                  type="button"
-                  className="plain"
-                  onClick={() =>
-                    change({
-                      ...value,
-                      fields: { ...fields, intention: r.intention },
-                    })
-                  }
-                >
-                  Use as next step
-                </button>
-              )}
-              {skill && r.evidence && (
-                <label>
-                  <input
-                    type="checkbox"
-                    checked={included}
-                    onChange={() => {
-                      const next = choose(
-                        rows,
-                        skill,
-                        included
-                          ? value.included.filter((i) => i !== r.index)
-                          : [...value.included, r.index],
-                      );
-                      change({
-                        ...value,
-                        ...next,
-                        topic:
-                          next.included.length > value.included.length &&
-                          r.topicId &&
-                          value.topic &&
-                          r.topicId !== value.topic
-                            ? ""
-                            : value.topic || next.topic,
-                        fields: { ...next.fields, intention: fields.intention },
-                      });
-                    }}
-                  />
-                  {included ? "Include in " : "Count as practice in "}
-                  {name(skill)}
-                </label>
-              )}
-            </section>
-          );
-        })}
-      </div>
       <label>
         Building
-        <select required value={skill} onChange={(e) => assign(e.target.value)}>
+        <select
+          required
+          value={skill}
+          onChange={(e) =>
+            change({ ...value, ...placement(options, e.target.value) })
+          }
+        >
           <option value="">Choose a skill</option>
           {skills.map((s) => (
             <option key={s.id} value={s.id}>
-              {name(s.id)}
+              {s.name}
             </option>
           ))}
         </select>
@@ -217,13 +154,9 @@ export function Review({
           </select>
         </label>
       )}
-      {skill && rows.some((r) => r.evidence) && !value.included.length && (
-        <p role="status">
-          Select an excerpt above to confirm practice for this building.
-        </p>
-      )}
       {skill && (
         <>
+          {fields.evidence && <p className="excerpt">“{fields.evidence}”</p>}
           {(["progress", "blocker", "intention"] as const).map((key) => (
             <label key={key}>
               {
@@ -233,8 +166,7 @@ export function Review({
                   intention: "Next step",
                 }[key]
               }
-              <textarea
-                rows={2}
+              <input
                 value={fields[key]}
                 maxLength={1200}
                 onChange={(e) =>
