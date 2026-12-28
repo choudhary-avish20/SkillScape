@@ -35,3 +35,7 @@ Run `npm run dev` and visit http://localhost:3000. Without credentials the app d
 ## City interface checks
 
 With Chrome installed and `npm run dev` serving http://localhost:3000, run `npm run test:city` in another terminal. The test uses the project hostname from `.env.local` to intercept requests in a fresh browser context. It uses sample skills and reflections and sends no data to Supabase. It does not verify hosted sign-in or cross-account access.
+
+## Phase 2 development
+
+See [the interpretation contract and decisions](docs/phase-2.md). Set `GEMINI_API_KEY` for placement and `SARVAM_API_KEY` for transcription only in the server environment or ignored `.env.local`. Restart Next.js after changing it. Use `npm test` for provider fixtures without spending credits. Saving notes works even when classification is unavailable.

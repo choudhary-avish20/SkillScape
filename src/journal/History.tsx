@@ -1,3 +1,4 @@
+import { Summary } from "./Summary";
 import { useEffect, useRef, useState } from "react";
 import type { Entry } from "../progress/construction";
 import {
@@ -167,6 +168,7 @@ function Editor({
 }
 
 export function History({
+  openNote,
   skill,
   skills,
   entries,
@@ -175,6 +177,7 @@ export function History({
   skill: Destination;
   skills: Destination[];
   entries: Entry[];
+  openNote: (id: string) => void;
   save: Save;
 }) {
   const [trash, showTrash] = useState(false);
@@ -210,6 +213,17 @@ export function History({
           </button>
         ))}
       </div>
+      {!trash && (
+        <Summary
+          sources={active}
+          skillId={skill.id}
+          open={(id) => {
+            const el = document.getElementById("reflection-" + id);
+            el?.focus({ preventScroll: true });
+            el?.scrollIntoView({ block: "center" });
+          }}
+        />
+      )}
       <p role="status">{notice}</p>
       {trash && !deleted.length && <p>Trash is empty for this skill.</p>}
       {!trash && !active.length && (
@@ -218,7 +232,7 @@ export function History({
       {(trash ? deleted : active).map((e) => {
         const topic = skill.roadmap?.find((t) => t.id === e.topic_id);
         return (
-          <article key={e.id}>
+          <article key={e.id} id={"reflection-" + e.id} tabIndex={-1}>
             <small>{new Date(e.created_at).toLocaleString()}</small>
             {topic && (
               <h4>
@@ -227,7 +241,38 @@ export function History({
               </h4>
             )}
             <p>{e.body}</p>
-            {trash ? (
+            {(e.progress || e.blocker || e.intention || e.evidence) && (
+              <details>
+                <summary>Practice details</summary>
+                {e.progress && (
+                  <p>
+                    <strong>Progress</strong> · {e.progress}
+                  </p>
+                )}
+                {e.blocker && (
+                  <p>
+                    <strong>Blocker</strong> · {e.blocker}
+                  </p>
+                )}
+                {e.intention && (
+                  <p>
+                    <strong>Next step</strong> · {e.intention}
+                  </p>
+                )}
+                {e.evidence && <p>“{e.evidence}”</p>}
+              </details>
+            )}
+            {e.transcript && (
+              <details>
+                <summary>Original transcript</summary>
+                <p>{e.transcript}</p>
+              </details>
+            )}
+            {e.note_id ? (
+              <button className="plain" onClick={() => openNote(e.note_id!)}>
+                Open note
+              </button>
+            ) : trash ? (
               <>
                 <small>
                   Restore before {new Date(expiresAt(e)).toLocaleString()}

@@ -499,6 +499,7 @@
     border-top: 0;
     border-left: 1px solid var(--outline);
   }
+  .city-app dialog[aria-label="Review reflection"],
   .city-app dialog[aria-label="Journal entry"] {
     max-width: 100%;
     width: 100%;
@@ -557,4 +558,181 @@
 }
 .city-app .sheet .site-name + .choices label {
   margin-top: 0;
+}
+.voice {
+  background: #edf2e7;
+  padding: 16px;
+  border-radius: 16px;
+  margin: 10px 0;
+}
+.voice p {
+  margin: 0 0 10px;
+  font-size: 15px;
+}
+.voice canvas {
+  display: block;
+  width: min(240px, 100%);
+  margin: 8px 0;
+}
+.voice button,
+.voice-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: 8px;
+}
+@media (max-width: 400px) {
+  .city-app .dock {
+    gap: 6px;
+  }
+  .city-app .dock .primary {
+    padding: 10px 14px;
+  }
+  .city-app .dock .icon {
+    width: 46px;
+    height: 46px;
+  }
+}
+.city-app dialog .match-choice {
+  display: block;
+  width: 100%;
+  text-align: left;
+  margin: 8px 0;
+  overflow-wrap: anywhere;
+}
+.city-app dialog .match-choice[aria-pressed="true"] {
+  background: #e0edd5;
+  outline: 2px solid #497054;
+}
+.city-app dialog form > small {
+  display: block;
+  margin-bottom: 12px;
+}
+.saved-note {
+  position: absolute;
+  bottom: 100px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  max-width: 94vw;
+  width: max-content;
+  z-index: 6;
+  padding: 4px 8px;
+}
+.city-app .saved-note button {
+  padding: 6px 9px;
+}
+.city-app .note-row,
+.city-app .change-placement {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 12px 0;
+  border-bottom: 1px solid #d7dccc;
+  overflow-wrap: anywhere;
+}
+.note-row span {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.placement {
+  padding: 14px;
+  background: #eef3e6;
+  border-radius: 14px;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 480px) {
+  .city-app .dock {
+    gap: 5px;
+    max-width: 98vw;
+  }
+  .city-app .dock .icon {
+    width: 43px;
+    height: 46px;
+    padding: 6px;
+  }
+  .city-app .dock .primary {
+    padding: 10px;
+    font-size: 14px;
+  }
+}
+.syllabus {
+  padding: 14px;
+  border: 1px dashed #86a89a;
+  border-radius: 16px;
+  background: #f4f8ee;
+}
+.city-app .import-pdf {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  margin-bottom: 8px;
+}
+.city-app .syllabus label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-weight: 400;
+}
+.city-app .syllabus input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--forest);
+}
+.journal-summary {
+  background: #edf2e7;
+  border-radius: 16px;
+  padding: 14px;
+  margin: 14px 0;
+  overflow-wrap: anywhere;
+}
+.journal-summary small {
+  display: block;
+  margin-top: 8px;
+}
+.city-app .journal-summary .citation {
+  display: inline;
+  min-height: 0;
+  padding: 0;
+  font-size: 13px;
+}
+.journal-summary h4 {
+  margin: 14px 0 6px;
+}
+.journal-summary p {
+  margin: 6px 0;
+}
+.source-picker {
+  max-height: 210px;
+  overflow: auto;
+}
+.city-app .source-picker label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 8px 0;
+  cursor: pointer;
+}
+.city-app .source-picker input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  flex: none;
+  accent-color: var(--forest);
+}
+.source-picker span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.history article:focus {
+  outline: 2px solid #b26e26;
+  outline-offset: 2px;
 }

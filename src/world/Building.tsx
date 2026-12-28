@@ -171,7 +171,7 @@ export function Building({
   entries: Entry[];
   active: boolean;
   pick: (id: string) => void;
-  fresh?: string;
+  fresh?: string[];
 }) {
   const { id } = skill;
   const { x, z } = plot(skill.plot);
@@ -210,7 +210,7 @@ export function Building({
       <group position-y={0.09} scale={[l.width, l.height, l.width]}>
         {rooms.map(({ ids, lights, scaffold }, i) => {
           const last = ids.at(-1);
-          const play = !!fresh && last === fresh;
+          const play = !!fresh && !!last && fresh.includes(last);
           return (
             <group
               key={i + ":" + (last ?? "")}
@@ -255,7 +255,7 @@ export function Building({
           <group position-y={floors} key={"roof" + floors}>
             <Arrival
               delay={0.8}
-              play={!!fresh && rooms.some((r) => r.ids[0] === fresh)}
+              play={!!fresh && rooms.some((r) => fresh.includes(r.ids[0]))}
             >
               <Roof look={l} />
               {rewards.complete && (

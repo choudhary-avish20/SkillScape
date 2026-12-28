@@ -4,7 +4,11 @@ import assert from "node:assert/strict";
 const host = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).hostname;
 const browser = await chromium.launch({
   channel: "chrome",
-  args: ["--enable-unsafe-swiftshader"],
+  args: [
+    "--enable-unsafe-swiftshader",
+    "--use-fake-device-for-media-stream",
+    "--use-fake-ui-for-media-stream",
+  ],
 });
 try {
   for (const width of [1280, 390]) {
@@ -45,16 +49,76 @@ try {
       deleted_at: null,
       milestone: false,
     }));
-    let fail = false;
+    const notes = [],
+      journal = [];
+    function project(note) {
+      for (let i = entries.length - 1; i >= 0; i--)
+        if (entries[i].note_id === note.id) entries.splice(i, 1);
+      if (note.undone || note.deleted_at) return;
+      for (const a of note.observations ?? [])
+        if (
+          a.skillId &&
+          a.status === "practised" &&
+          (a.skillId !== "b" || a.topicId)
+        )
+          entries.unshift({
+            ...note,
+            id: note.id + a.skillId,
+            note_id: note.id,
+            skill_id: a.skillId,
+            topic_id: a.topicId,
+            room: a.topicId ? 0 : null,
+            milestone: false,
+          });
+    }
+    let fail = false,
+      clips = 0;
     await page.route("**/*", async (route) => {
       const req = route.request(),
         url = new URL(req.url());
+      if (url.pathname === "/api/journal/interpret") {
+        const payload = req.postDataJSON();
+        const note = journal.find((n) => n.id === payload.id);
+        assert.ok(note);
+        notes.push(note);
+        if (
+          note.body === "Offline" &&
+          notes.filter((n) => n.id === note.id).length === 1
+        )
+          return route.fulfill({ status: 503, json: {} });
+        const match = {
+          evidence: note.body,
+          status: "practised",
+          skillId: "a",
+          topicId: null,
+        };
+        note.observations =
+          note.body === "Two skills"
+            ? [match, { ...match, skillId: "b", topicId: "t" }]
+            : note.body === "Pending"
+              ? [{ ...match, skillId: null }]
+              : [match];
+        note.revision++;
+        project(note);
+        return route.fulfill({ json: { saved: true } });
+      }
+      if (url.pathname === "/api/journal/transcribe") {
+        assert.ok(req.postDataBuffer()?.length);
+        clips++;
+        return route.fulfill({ json: { transcript: "Voice sample" } });
+      }
       if (url.origin === "http://localhost:3000") return route.continue();
       if (url.hostname !== host) return route.abort();
       const table = url.pathname.split("/").at(-1);
       let json = {};
       const rows =
-        table === "skills" ? skills : table === "entries" ? entries : null;
+        table === "journal_notes"
+          ? journal
+          : table === "skills"
+            ? skills
+            : table === "entries"
+              ? entries
+              : null;
       if (table === "worlds") json = { seed: "test", generator_version: 1 };
       if (rows) {
         const data = req.postDataJSON();
@@ -67,6 +131,8 @@ try {
             });
           }
           const row = {
+            revision: 0,
+            observations: null,
             started: false,
             created_at: new Date().toISOString(),
             milestone: false,
@@ -80,6 +146,10 @@ try {
             (r) => "eq." + r.id === url.searchParams.get("id"),
           );
           Object.assign(row, data);
+          if (table === "journal_notes") {
+            row.revision++;
+            project(row);
+          }
           json = row;
         } else json = rows;
       }
@@ -153,19 +223,23 @@ try {
       .click();
     await page.getByText("Curriculum progress").waitFor();
     await click("Resume reflection");
-    assert.equal(await page.locator("dialog select").first().inputValue(), "a");
+    await page.getByText("Watercolour only ×").waitFor();
     assert.equal(
       await page.locator("dialog textarea").inputValue(),
       "New note",
     );
+    assert.equal(notes.length, 0);
     fail = true;
-    await click("Save reflection");
+    await click("Save");
     await page.getByText("Simulated write failure").waitFor();
-    assert.equal(entries.length, 9);
-    await click("Save reflection");
-    await page.locator("dialog").waitFor({ state: "detached" });
+    assert.equal(notes.length, 0);
+    await click("Save");
+    await page
+      .locator(".saved-note")
+      .getByText("Watercolour updated")
+      .waitFor();
+    assert.equal(notes[0].scope_id, "a");
     assert.equal(entries.length, 10);
-    assert.equal(entries[0].skill_id, "a");
     await click("Add a skill");
     await page.getByPlaceholder("e.g. Watercolour").fill("Guitar");
     await click("Choose a plot");
@@ -198,7 +272,7 @@ try {
     await page.getByText("New note", { exact: true }).waitFor();
     await page
       .locator("article")
-      .filter({ hasText: "New note" })
+      .filter({ hasText: "Practice 1" })
       .getByText("Delete")
       .click();
     await click("Move to Trash");
@@ -212,6 +286,77 @@ try {
       true,
     );
     await click("Close panel");
+    await click("Voice journal");
+    const record = async () => {
+      await click("Start recording");
+      await page.getByText("Stop recording", { exact: true }).waitFor();
+      await page.waitForTimeout(600);
+      await click("Stop recording");
+      await page.getByText("Transcribe", { exact: true }).waitFor();
+    };
+    await record();
+    await click("Cancel recording");
+    assert.equal(clips, 0);
+    await record();
+    await click("Transcribe");
+    await page.waitForFunction(
+      () => document.querySelector("dialog textarea")?.value === "Voice sample",
+    );
+    assert.equal(clips, 1);
+    await page.locator("dialog textarea").fill("Corrected note");
+    await click("Save");
+    await page
+      .locator(".saved-note")
+      .getByText("Watercolour updated")
+      .waitFor();
+    assert.equal(journal[0].scope_id, null);
+    assert.equal(entries[0].transcript, "Voice sample");
+    assert.equal(entries[0].body, "Corrected note");
+    await openList();
+    await page
+      .locator(".skill-item")
+      .filter({ hasText: "Watercolour" })
+      .click();
+    await click("Voice reflection");
+    await page.getByText("Watercolour only ×").waitFor();
+    await click("Close");
+    await click("Close panel");
+    for (const text of ["Two skills", "Offline", "Pending"]) {
+      const before = entries.length;
+      await click("Journal entry");
+      await page.locator("dialog textarea").fill(text);
+      await click("Save");
+      const toast = page.locator(".saved-note");
+      if (text === "Two skills") {
+        await toast.getByText(/Python.*updated/).waitFor();
+        assert.equal(entries.length, before + 2);
+        await click("Undo");
+        await toast.getByText("Growth undone").waitFor();
+        assert.equal(entries.length, before);
+      } else if (text === "Offline") {
+        await toast.getByText(/Retry placement/).click();
+        await click("Retry");
+        await page.locator("dialog").getByText("Watercolour updated").waitFor();
+        await click("Close");
+        assert.equal(entries.length, before + 1);
+      } else {
+        await toast.getByText("Choose placement").click();
+        await click("Leave pending");
+        await click("Close");
+        await page.reload();
+        await click("My journal");
+        await page
+          .locator(".note-row")
+          .filter({ hasText: "Pending" })
+          .first()
+          .click();
+        await page.locator("dialog select").selectOption("b");
+        await page.locator("dialog select").last().selectOption("t");
+        await page.locator("dialog").getByText("Python updated").waitFor();
+        await click("Close");
+        assert.equal(entries.length, before + 1);
+      }
+    }
     skills.length = 0;
     entries.length = 0;
     await page.reload();

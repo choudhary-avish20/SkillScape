@@ -17,7 +17,7 @@ type Props = {
   seed: string;
   version: number;
   skills: (Choice & { id: string; plot: number; roadmap?: Topic[] | null })[];
-  fresh?: string;
+  fresh?: string[];
   focus?: number;
   placing?: { plot: number; choose: (i: number) => void };
   sample?: Choice & { id: string; plot: number };
