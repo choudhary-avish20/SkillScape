@@ -245,7 +245,11 @@ export function History({
                     <strong>Next step</strong> · {e.intention}
                   </p>
                 )}
-                {e.evidence && <p>“{e.evidence}”</p>}
+                {(e.evidence_spans ?? (e.evidence ? [e.evidence] : [])).map(
+                  (quote, index) => (
+                    <p key={index}>“{quote}”</p>
+                  ),
+                )}
               </details>
             )}
             {e.transcript && (

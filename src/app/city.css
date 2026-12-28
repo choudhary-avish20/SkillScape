@@ -608,3 +608,35 @@
   display: block;
   margin-bottom: 12px;
 }
+.clause-list {
+  display: grid;
+  gap: 10px;
+  margin: 14px 0;
+}
+.clause {
+  background: #fffdf7;
+  border: 1px solid #d6dacc;
+  border-radius: 14px;
+  padding: 12px;
+  overflow-wrap: anywhere;
+}
+.clause p {
+  margin: 6px 0;
+  white-space: pre-wrap;
+}
+.city-app dialog .clause label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+.city-app dialog .clause input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: #276958;
+}
+.city-app dialog textarea[rows="2"] {
+  min-height: 4.5em;
+  resize: vertical;
+}

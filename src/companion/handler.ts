@@ -1,11 +1,11 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import {
-  catalog,
   extract,
   validNote,
   type Candidate,
   type Outcome,
 } from "./interpret.ts";
+import { split } from "./classify.ts";
 export type Config = { url?: string; publishableKey?: string; apiKey?: string };
 export const respond = (status: number, data: unknown) =>
   Response.json(data, { status, headers: { "Cache-Control": "no-store" } });
@@ -54,6 +54,7 @@ export async function metered(
   model: string,
   call: () => Promise<{
     usage: { outcome: Outcome; latency_ms: number };
+    issue?: string;
     data: unknown;
   }>,
 ) {
@@ -79,7 +80,7 @@ export async function metered(
     unavailable: 503,
     ok: 200,
   }[result.usage.outcome];
-  if (status !== 200) return fail(status, result.usage.outcome);
+  if (status !== 200) return fail(status, result.issue || result.usage.outcome);
   return respond(200, result.data);
 }
 
@@ -102,6 +103,8 @@ export async function interpretRequest(
     const { db, userId, apiKey } = ctx;
     const note: unknown = await req.json().catch(() => null);
     if (!validNote(note)) return fail(400, "invalid_note");
+    const count = split(note.text).length;
+    if (!count || count > 96) return fail(400, "clause_limit");
     let query = db
       .from("skills")
       .select("id,name,roadmap")
@@ -115,19 +118,22 @@ export async function interpretRequest(
     if (!skills.length) return fail(404, "no_matching_skill");
     if (note.topicId && !skills[0].roadmap?.some((t) => t.id === note.topicId))
       return fail(400, "invalid_topic");
-    if (
-      skills.length > 100 ||
-      JSON.stringify(catalog(skills, note)).length > 24000
-    )
-      return fail(413, "narrow_selection");
+    if (skills.length > 100) return fail(413, "narrow_selection");
 
     return metered(ctx, note.requestId, "sarvam-105b", async () => {
-      const { allocations, usage } = await extract(note, skills, apiKey, send);
+      const { allocations, review, usage, issue } = await extract(
+        note,
+        skills,
+        apiKey,
+        send,
+      );
       return {
         usage,
+        issue,
         data: {
           requestId: note.requestId,
           allocations,
+          review,
           requiresConfirmation: true,
         },
       };

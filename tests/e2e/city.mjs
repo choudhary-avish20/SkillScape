@@ -71,15 +71,32 @@ try {
         };
         const python = { ...match, skillId: "b", topicId: "t", room: 0 };
         const allocations =
-          note.text === "Skipped"
-            ? []
-            : note.text === "Two skills"
-              ? [match, python]
-              : note.text === "Python practice"
-                ? [python]
-                : [match];
+          note.text === "First. Second."
+            ? ["First", "Second"].map((evidence) => ({
+                ...match,
+                evidence,
+                progress: evidence,
+              }))
+            : note.text === "Skipped"
+              ? []
+              : note.text === "Two skills"
+                ? [match, python]
+                : note.text === "Python practice"
+                  ? [python]
+                  : [match];
         return route.fulfill({
-          json: { requestId: note.requestId, allocations },
+          json: {
+            requestId: note.requestId,
+            allocations,
+            review: allocations.map((a, index) => ({
+              ...a,
+              index,
+              original: "practised",
+              status: "practised",
+              reason: "Suggested",
+              alternatives: [],
+            })),
+          },
         });
       }
       if (url.pathname === "/api/journal/transcribe") {
@@ -331,6 +348,20 @@ try {
       assert.equal(entries[0].room, 0);
       assert.equal(entries[0].skill_id, "b");
     }
+    await click("Journal entry");
+    await page.locator("dialog textarea").fill("First. Second.");
+    await click("Review reflection");
+    const checks = page.locator(".clause input");
+    await checks.first().uncheck();
+    await checks.last().uncheck();
+    assert.ok(
+      await page.getByRole("button", { name: "Save reflection" }).isDisabled(),
+    );
+    await checks.last().check();
+    await checks.first().check();
+    await click("Save reflection");
+    await page.locator("dialog").waitFor({ state: "detached" });
+    assert.deepEqual(entries[0].evidence_spans, ["First", "Second"]);
     skills.length = 0;
     entries.length = 0;
     await page.reload();

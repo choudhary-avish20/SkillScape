@@ -31,3 +31,6 @@ Thumbs.db
 
 # Supabase CLI cache
 /supabase/.temp/
+
+# Local prototype recordings
+/prototyping/**/*.m4a
