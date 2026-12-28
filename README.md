@@ -8,7 +8,7 @@ A taller building reflects time spent practising and reflecting. It doesn't cert
 
 ## Prototype archive
 
-Prototypes 0.1–0.4 and 0.5.1 passed user review. The 0.5 experiment remains available for comparison. This branch is a standalone archive. **Never merge `prototyping` into `main`.**
+**Prototyping closed · 28 December 2026.** [0.6 is the approved architecture](prototyping/0.6-semantic-journal/README.md). Use this archive as a reference only. **Never merge this branch into any other branch or merge another branch into it.**
 
 | Prototype | What to try |
 | --- | --- |
@@ -17,7 +17,8 @@ Prototypes 0.1–0.4 and 0.5.1 passed user review. The 0.5 experiment remains av
 | [0.3 Construction](prototyping/0.3-construction/) | Simulate entries and try a later unit first. |
 | [0.4 Sarvam](prototyping/0.4-sarvam/) | Transcribe mixed speech, extract skills, parse a syllabus and listen to a Hinglish recap. |
 | [0.5 Hybrid experiment](prototyping/0.5-hybrid-interpretation/README.md) | Compare direct assignment with activity extraction and local ranking. |
-| [0.5.1 Approved implementation guide](prototyping/0.5.1-hybrid/README.md) | Port clause classification, evidence checks, local placement and learner review into Phase 2. |
+| [0.5.1 Historical hybrid](prototyping/0.5.1-hybrid/README.md) | Compare the earlier classifier and local matcher. |
+| [0.6 Semantic journal](prototyping/0.6-semantic-journal/README.md) | Use Gemini for whole-note classification and ask the learner about unresolved placements. |
 
 ## Try the construction prototype
 
@@ -46,5 +47,5 @@ Imagine you're learning Rust and record “Aaj ownership samajh aa gaya, but mut
 ## What's next
 
 1. **Save the journal.** Each confirmed entry should update its building once and survive a refresh.
-2. **Add voice and text capture.** Use Sarvam to organize multilingual notes and turn a syllabus into a plan you can review. You choose what to learn next.
+2. **Add voice and text capture.** Use Saaras for transcription, Gemini for classification and Sarvam for syllabus import and summaries. You choose what to learn next.
 3. **Make it easy to look back.** Open dated entries from a building or replay a narrated week with links to the original notes.

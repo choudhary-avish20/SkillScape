@@ -1,0 +1,241 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #f4f5ed;
+  color: #193f39;
+  font: 15px/1.55 system-ui;
+}
+main {
+  width: min(1130px, 93%);
+  margin: auto;
+  padding-bottom: 70px;
+}
+header,
+.bar,
+.actions,
+button,
+.upload,
+.sky > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+header {
+  font-size: 20px;
+  font-weight: 800;
+  border-bottom: 1px solid #193f3925;
+  padding: 22px 0;
+}
+header span,
+small {
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  font-weight: 650;
+  color: #506b63;
+}
+header span {
+  margin-left: 8px;
+}
+header small {
+  margin-left: auto;
+  border-radius: 25px;
+  padding: 7px 14px;
+  background: #ffe5bf;
+  color: #744c13;
+}
+header .ready {
+  background: #d8ecd7;
+  color: #225845;
+}
+.bar {
+  justify-content: space-between;
+  margin: 16px 0;
+}
+h1 {
+  font-size: clamp(30px, 5vw, 52px);
+  letter-spacing: -0.055em;
+  margin: 4px 0;
+}
+h2 {
+  font-size: 21px;
+  letter-spacing: -0.03em;
+  margin: 4px 0;
+}
+p {
+  color: #4e665f;
+  margin: 9px 0 16px;
+}
+.sky,
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+}
+.sky:has(> div:nth-child(4)) {
+  grid-template-columns: repeat(4, 1fr);
+}
+.sky > div {
+  border-radius: 18px;
+  background: #dfe9e3;
+  padding: 9px 18px;
+}
+.sky .active {
+  background: #c6e7cf;
+  box-shadow: inset 0 0 0 2px #72b28f;
+}
+.sky strong {
+  font-size: 18px;
+}
+.sky small,
+.entry small {
+  display: block;
+}
+section {
+  padding: 22px 25px;
+  margin-top: 16px;
+  background: #fffefa;
+  border: 1px solid #dce2d8;
+  border-radius: 20px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+section .bar:first-child {
+  margin-top: 0;
+}
+textarea,
+button,
+select,
+.upload {
+  font: inherit;
+  color: inherit;
+  border-radius: 12px;
+  border: 1px solid #cad7cf;
+  padding: 10px 14px;
+  background: #fffefa;
+  max-width: 100%;
+}
+textarea {
+  width: 100%;
+  min-height: 116px;
+  resize: vertical;
+  font-size: 18px;
+  line-height: 1.65;
+  background: #f8f9f4;
+}
+button,
+.upload,
+select,
+summary {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 14px;
+}
+button svg {
+  width: 17px;
+  height: 19px;
+}
+button:hover,
+.upload:hover {
+  background: #e6efdf;
+}
+.primary {
+  background: #165a49;
+  color: white;
+}
+.primary:hover {
+  background: #123d33;
+}
+button:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+.upload input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+.upload:focus-within {
+  outline: 2px solid #257b82;
+}
+article,
+.entry {
+  padding: 14px 0;
+  border: none;
+  border-top: 1px solid #e7e9df;
+  margin-top: 12px;
+}
+.entry {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border-radius: 0;
+}
+article select {
+  margin-top: 10px;
+  width: 100%;
+}
+summary {
+  margin: 10px 0;
+}
+pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+input {
+  accent-color: #165a49;
+}
+[role="alert"] {
+  color: #943820;
+}
+@keyframes grow {
+  from {
+    opacity: 0;
+    translate: 0 -15px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+.floor {
+  animation: grow 0.48s ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .floor {
+    animation: none;
+  }
+}
+@media (max-width: 760px) {
+  .grid {
+    display: block;
+  }
+  .sky,
+  .sky:has(> div:nth-child(4)) {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 6px;
+  }
+  .sky > div {
+    padding: 7px;
+    gap: 4px;
+  }
+  .sky svg {
+    width: 52px;
+    height: 62px;
+  }
+  .sky strong {
+    font-size: 15px;
+  }
+  section {
+    padding: 16px;
+  }
+  header small {
+    margin-left: 0;
+  }
+  .actions {
+    gap: 6px;
+  }
+}

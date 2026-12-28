@@ -1,0 +1,219 @@
+[
+  {
+    "name": "Proposal example",
+    "text": "Aaj maine inheritance aur polymorphism padha, lekin multiple inheritance abhi bhi confusing hai. Shaam ko thodi watercolour blending practice kari. Guitar kal karunga.",
+    "expected": ["s1/t2", "s2"],
+    "overlap": false,
+    "choice": false
+  },
+  {
+    "name": "Nested iteration",
+    "text": "I printed a triangle in Python with a loop inside another loop.",
+    "expected": ["s1/t1"],
+    "overlap": false,
+    "choice": false
+  },
+  {
+    "name": "Conflicting subjects",
+    "text": "Tried extending a base class. Still stuck on inheritance.",
+    "expected": [],
+    "overlap": true,
+    "choice": true
+  },
+  {
+    "name": "Future only",
+    "text": "Next month I want to start a watercolour sketchbook.",
+    "expected": [],
+    "overlap": false,
+    "choice": false
+  },
+  {
+    "name": "Third person",
+    "text": "My roommate spent two hours on guitar while I slept.",
+    "expected": [],
+    "overlap": false,
+    "choice": false
+  },
+  {
+    "name": "Unsuccessful effort",
+    "text": "I kept missing the F chord on my guitar despite fifteen tries.",
+    "expected": ["s3"],
+    "overlap": false,
+    "choice": false
+  },
+  {
+    "name": "No building",
+    "text": "I did three sets of swimming drills.",
+    "expected": [],
+    "overlap": false,
+    "choice": true
+  },
+  {
+    "name": "Repeated effort",
+    "text": "Played a G chord on guitar before breakfast and practised strumming again after dinner.",
+    "expected": ["s3"],
+    "overlap": false,
+    "choice": false
+  },
+  {
+    "name": "Shared topic named",
+    "text": "Java polymorphism finally made sense when I wrote two subclasses.",
+    "expected": ["s4/t3"],
+    "overlap": true,
+    "choice": false
+  },
+  {
+    "name": "Unresolved room",
+    "text": "I coded for twenty minutes in Python.",
+    "expected": [],
+    "overlap": false,
+    "choice": true
+  },
+  {
+    "name": "Two media",
+    "text": "I mixed blue and yellow for a landscape then practised fingerpicking.",
+    "expected": ["s2", "s3"],
+    "overlap": false,
+    "choice": false
+  },
+  {
+    "name": "नकार",
+    "text": "आज गिटार को हाथ भी नहीं लगाया।",
+    "expected": [],
+    "overlap": false,
+    "choice": false
+  },
+  {
+    "name": "प्रयास",
+    "text": "जलरंग से आसमान बनाया लेकिन रंग फैल गया।",
+    "expected": ["s2"],
+    "overlap": false,
+    "choice": false
+  },
+  {
+    "name": "दूसरे का काम",
+    "text": "मेरी बहन ने चित्र बनाया और मैंने गिटार पर धुन बजाई।",
+    "expected": ["s3"],
+    "overlap": false,
+    "choice": false
+  },
+  {
+    "name": "इरादा",
+    "text": "सोचा कि कल ब्रश से फूल बनाना सीखूँगा।",
+    "expected": [],
+    "overlap": false,
+    "choice": false
+  },
+  {
+    "name": "अस्पष्ट विषय",
+    "text": "आज वंशानुक्रम और बहुरूपता के उदाहरण पढ़े।",
+    "expected": [],
+    "overlap": true,
+    "choice": true
+  },
+  {
+    "name": "अभ्यास",
+    "text": "पाइथन में लूप से सौ तक गिनती लिखी।",
+    "expected": ["s1/t1"],
+    "overlap": false,
+    "choice": false
+  },
+  {
+    "name": "दो गतिविधियाँ",
+    "text": "सुबह गिटार के तार बजाए। शाम को पानी के रंगों से पेड़ बनाया।",
+    "expected": ["s2", "s3"],
+    "overlap": false,
+    "choice": false
+  },
+  {
+    "name": "नई कला",
+    "text": "आज मैंने मिट्टी से कटोरी बनाई।",
+    "expected": [],
+    "overlap": false,
+    "choice": true
+  },
+  {
+    "name": "सुधार",
+    "text": "गिटार बजाया था ऐसा लगा पर याद आया आज सिर्फ चित्र बनाया था।",
+    "expected": ["s2"],
+    "overlap": false,
+    "choice": false
+  },
+  {
+    "name": "बिना अभ्यास",
+    "text": "गिटार का नाम सुनते ही घबराहट होती है।",
+    "expected": [],
+    "overlap": false,
+    "choice": false
+  },
+  {
+    "name": "Speech style · correction",
+    "text": "aaj painting ki nahi sorry guitar ke chords bajaye painting nahi ki",
+    "expected": ["s3"],
+    "overlap": false,
+    "choice": false
+  },
+  {
+    "name": "Speech style · shared",
+    "text": "yaar inheritance ka example padha aur phir wet on wet wash banaya",
+    "expected": ["s2"],
+    "overlap": true,
+    "choice": true
+  },
+  {
+    "name": "Speech style · timing",
+    "text": "kal guitar bajaunga aaj python mein while loop likha",
+    "expected": ["s1/t1"],
+    "overlap": false,
+    "choice": false
+  },
+  {
+    "name": "Speech style · missing",
+    "text": "maine tabla bajaya aur thoda strumming bhi kiya",
+    "expected": ["s3"],
+    "overlap": false,
+    "choice": true
+  },
+  {
+    "name": "Speech style · Hindi",
+    "text": "आज Python में child class बनाई फिर guitar पे scales बजाए",
+    "expected": ["s1/t2", "s3"],
+    "overlap": true,
+    "choice": false
+  },
+  {
+    "name": "Speech style · other person",
+    "text": "papa ne painting ki maine Java mein for loop try kiya",
+    "expected": [],
+    "overlap": true,
+    "choice": true
+  },
+  {
+    "name": "Speech style · blocker",
+    "text": "Python mein loop terminate nahi hua par debug karne ki koshish ki",
+    "expected": ["s1/t1"],
+    "overlap": false,
+    "choice": false
+  },
+  {
+    "name": "Speech style · uncertainty",
+    "text": "shayad maine कल guitar practice ki thi ya shayad nahi",
+    "expected": [],
+    "overlap": false,
+    "choice": false
+  },
+  {
+    "name": "Speech style · repetition",
+    "text": "watercolour se leaf paint ki phir same leaf dobara paint ki",
+    "expected": ["s2"],
+    "overlap": false,
+    "choice": false
+  },
+  {
+    "name": "Speech style · mixed",
+    "text": "Java inheritance padha Python mein iteration kari guitar ka plan bas kal ka hai",
+    "expected": ["s4/t3", "s1/t1"],
+    "overlap": true,
+    "choice": false
+  }
+]
