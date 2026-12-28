@@ -78,3 +78,11 @@ A synthetic Hindi-English note combined study, a future plan, an activity absent
 With an OOP topic the revised prompt returned Python and Painting (413 ms). Without it the result was Code and Painting (461 ms). Both retained the painting blocker. The longer prompt increased input tokens from 396 to 615 in the paired test. These are individual synthetic checks. The original user recording and real curriculum were not replayed.
 
 For an explicitly approved paid retest, run `node --env-file=.env.local scripts/gemini-mixed.mjs --live topic` or substitute `general` to omit OOP. Each command makes one call. The offline test covers validation only.
+
+## Phase 2.4 · Syllabus import · 28 December
+
+Choose **Add a skill → Follow a curriculum → Import syllabus PDF** or edit an unlocked curriculum. A single subject opens directly in the blueprint. Choose one subject if several are detected. Check the order, headings, table contents and room assignments. Editing or undoing the draft does not affect progress. Saving uses the existing curriculum rules and the first construction update locks the plan.
+
+The authenticated `POST /api/curriculum/import` route accepts a PDF up to 15 MiB. One shared usage reservation covers the import. Sarvam Document AI reads English or Indic text and returns page blocks. SkillScape orders them by reading order and sends up to 60,000 extracted characters to Sarvam 105B for structured mapping. Partial results show a warning. The app retains no PDF. Only the confirmed curriculum goes into the skill. Gemini is never called for import.
+
+Offline tests cover the provider contract, later-unit placement, rejection of invalid mappings, throttling and duplicate requests. Live PDF fidelity and browser testing remain open.

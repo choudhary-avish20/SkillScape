@@ -659,3 +659,29 @@
     font-size: 14px;
   }
 }
+.syllabus {
+  padding: 14px;
+  border: 1px dashed #86a89a;
+  border-radius: 16px;
+  background: #f4f8ee;
+}
+.city-app .import-pdf {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  margin-bottom: 8px;
+}
+.city-app .syllabus label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-weight: 400;
+}
+.city-app .syllabus input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--forest);
+}
