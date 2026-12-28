@@ -1,4 +1,5 @@
 "use client";
+import { KeyMenu, useKeys } from "./Keys";
 import { Summary } from "../journal/Summary";
 import { Review, summary, type Note } from "../journal/Review";
 import { Identity, Sheet, Modal } from "./overlays";
@@ -54,7 +55,9 @@ export default function Home() {
           </p>
         </section>
       ) : user ? (
-        <Journal key={user} user={user} />
+        <KeyMenu key={user}>
+          <Journal user={user} />
+        </KeyMenu>
       ) : (
         <section>
           <small>Practice journal</small>
@@ -98,6 +101,7 @@ type Skill = Choice & {
   started: boolean;
 };
 function Journal({ user }: { user: string }) {
+  const { keys, manage } = useKeys();
   const db = client!;
   const [panel, setPanel] = useState<
     "journal" | "curriculum" | "design" | "new" | null
@@ -149,14 +153,17 @@ function Journal({ user }: { user: string }) {
     setNotes(all);
   }
   async function classify(id: string) {
+    if (!keys.Gemini) return;
     processNotes((prev) => [...prev, id]);
     try {
       const token = (await db.auth.getSession()).data.session?.access_token;
       if (token)
         await fetch("/api/journal/interpret", {
           method: "POST",
+          redirect: "error",
           headers: {
             Authorization: "Bearer " + token,
+            "X-Gemini-Key": keys.Gemini,
             "Content-Type": "application/json",
           },
           body: JSON.stringify({ id, requestId: crypto.randomUUID() }),
@@ -420,7 +427,11 @@ function Journal({ user }: { user: string }) {
           if (s) inspect(s);
         }}
       />
-      <Identity user={user} logout={() => void db.auth.signOut()} />
+      <Identity
+        manage={() => manage()}
+        user={user}
+        logout={() => void db.auth.signOut()}
+      />
       {book && (
         <Modal
           title={current ? "Reflection" : "My journal"}
@@ -1067,8 +1078,19 @@ function Journal({ user }: { user: string }) {
               </p>
             )}
             <small>
-              Gemini matches your note to your skills. You can undo updates.
+              {keys.Gemini
+                ? "Gemini matches your note to your skills. You can undo updates."
+                : "Save without automatic placement."}
             </small>
+            {!keys.Gemini && (
+              <button
+                type="button"
+                className="plain"
+                onClick={() => manage("Gemini")}
+              >
+                Add Gemini key for automatic placement
+              </button>
+            )}
             {!voice && !transcript && (
               <button
                 className="plain voice-link"

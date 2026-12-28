@@ -185,6 +185,13 @@ try {
       if (!(await page.locator(".skills").isVisible()))
         await page.locator(".skill-toggle").click();
     };
+    const addMockKeys = async () => {
+      await click("City settings");
+      await click("AI keys");
+      await page.locator('input[name="Gemini"]').fill("fixture-gemini");
+      await page.locator('input[name="Sarvam"]').fill("fixture-sarvam");
+      await click("Use keys");
+    };
     await page.goto("http://localhost:3000");
     await page.locator("canvas").waitFor();
     await page.getByRole("button", { name: "Journal entry" }).waitFor();
@@ -199,6 +206,7 @@ try {
           ),
       );
     await shot("home");
+    await addMockKeys();
     await page.locator("canvas").click();
     await page.getByRole("heading", { name: "Watercolour" }).waitFor();
     await click("Close panel");
@@ -263,6 +271,7 @@ try {
     await page.getByRole("heading", { name: "Acoustic guitar" }).waitFor();
     await click("Close panel");
     await page.reload();
+    await addMockKeys();
     await page.locator("canvas").waitFor();
     await openList();
     await page
@@ -334,7 +343,7 @@ try {
         await toast.getByText("Growth undone").waitFor();
         assert.equal(entries.length, before);
       } else if (text === "Offline") {
-        await toast.getByText(/Retry placement/).click();
+        await toast.getByText(/Place practice/).click();
         await click("Retry");
         await page.locator("dialog").getByText("Watercolour updated").waitFor();
         await click("Close");
@@ -344,6 +353,7 @@ try {
         await click("Leave pending");
         await click("Close");
         await page.reload();
+        await addMockKeys();
         await click("My journal");
         await page
           .locator(".note-row")
@@ -360,6 +370,7 @@ try {
     skills.length = 0;
     entries.length = 0;
     await page.reload();
+    await addMockKeys();
     await page.locator("canvas").waitFor();
     await click("Create your first skill");
     await page.getByPlaceholder("e.g. Watercolour").fill("French");

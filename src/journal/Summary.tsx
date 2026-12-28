@@ -1,3 +1,4 @@
+import { useKeys } from "../app/Keys";
 import { useEffect, useRef, useState } from "react";
 import { client } from "../lib/supabase/client";
 type Source = { id: string; body: string; created_at: string };
@@ -17,6 +18,7 @@ export function Summary({
   skillId?: string;
   open: (id: string) => void;
 }) {
+  const { keys, manage } = useKeys();
   const [custom, customize] = useState(false);
   const [chosen, choose] = useState<string[]>([]);
   const [result, setResult] = useState<Highlight[]>();
@@ -41,6 +43,7 @@ export function Summary({
     }
   }, [fingerprint]);
   async function summarize() {
+    if (!keys.Sarvam) return manage("Sarvam");
     if (busy || !selected.length || tooLong) return;
     const c = new AbortController();
     controller.current = c;
@@ -52,8 +55,10 @@ export function Summary({
       if (!token) throw Error();
       const res = await fetch("/api/journal/summary", {
         method: "POST",
+        redirect: "error",
         headers: {
           Authorization: "Bearer " + token,
+          "X-Sarvam-Key": keys.Sarvam,
           "Content-Type": "application/json",
         },
         body: JSON.stringify({

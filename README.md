@@ -38,4 +38,4 @@ With Chrome installed and `npm run dev` serving http://localhost:3000, run `npm 
 
 ## Phase 2 development
 
-See [the interpretation contract and decisions](docs/phase-2.md). Set `GEMINI_API_KEY` for placement and `SARVAM_API_KEY` for transcription only in the server environment or ignored `.env.local`. Restart Next.js after changing it. Use `npm test` for provider fixtures without spending credits. Saving notes works even when classification is unavailable.
+See [the interpretation contract and decisions](docs/phase-2.md). Open **City settings → AI keys** to supply Gemini for automatic placement or Sarvam for voice, summaries and PDF import. Keys are held in tab memory until refresh or sign-out. Manual journaling and placement work without keys. Use `npm test` for offline checks.
