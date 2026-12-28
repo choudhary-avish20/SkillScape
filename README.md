@@ -8,7 +8,7 @@ A taller building reflects time spent practising and reflecting. It doesn't cert
 
 ## Prototype archive
 
-All four prototypes passed user review. This branch is a standalone archive. **Never merge `prototyping` into `main`.**
+Prototypes 0.1–0.4 and 0.5.1 passed user review. The 0.5 experiment remains available for comparison. This branch is a standalone archive. **Never merge `prototyping` into `main`.**
 
 | Prototype | What to try |
 | --- | --- |
@@ -16,6 +16,8 @@ All four prototypes passed user review. This branch is a standalone archive. **N
 | [0.2 Architecture](prototyping/0.2-architecture/) | Compare three styles and their variants on one plot. |
 | [0.3 Construction](prototyping/0.3-construction/) | Simulate entries and try a later unit first. |
 | [0.4 Sarvam](prototyping/0.4-sarvam/) | Transcribe mixed speech, extract skills, parse a syllabus and listen to a Hinglish recap. |
+| [0.5 Hybrid experiment](prototyping/0.5-hybrid-interpretation/README.md) | Compare direct assignment with activity extraction and local ranking. |
+| [0.5.1 Approved implementation guide](prototyping/0.5.1-hybrid/README.md) | Port clause classification, evidence checks, local placement and learner review into Phase 2. |
 
 ## Try the construction prototype
 

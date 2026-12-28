@@ -1,6 +1,14 @@
 # 0.5 · Hybrid journal interpretation
 
-**Proposal only.** Build and test this in the standalone `prototyping` archive later. Keep Phase 2.3 unchanged. Application work can start only after the owner sets the acceptance thresholds, reviews the results and approves integration. Never merge the prototype archive into main.
+**Implemented for joint testing. Verdict pending.** Run `npm ci`, `npm test` and `npm run dev` here with Node 24+. Open http://127.0.0.1:3045. The first example is a synthetic development replay. The 12 labelled cases remain unscored. No acceptance threshold has been chosen.
+
+Try Overlap, No OOP, reversing the catalogue and breaking the final excerpt. Replay restores the labelled activities. Live buttons each send one request using the server-only key from `../0.4-sarvam/.env.local`. Upload a short audio clip for transcription. Review the text before running either pipeline. Compare repeated outputs before editing the reflection, which clears run history. Prices use an optional user-supplied blended rate. Speech is timed separately.
+
+Baseline prompt and validator frozen from Phase 2.3 at `482510a` with a local topic type. Hybrid prompt, matcher, aliases and fixtures are v1. The 0.45 support and 0.16 gap settings are experimental ranking parameters. Manual evaluation of errors, review burden, cost and latency is pending.
+
+## Original proposal
+
+ Keep Phase 2.3 unchanged. Application work can start only after the owner sets the acceptance thresholds, reviews the results and approves integration. Never merge the prototype archive into main.
 
 ## What we want to learn
 

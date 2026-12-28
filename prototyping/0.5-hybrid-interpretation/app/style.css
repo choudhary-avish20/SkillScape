@@ -1,0 +1,148 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #edf3ed;
+  color: #183e39;
+  font: 15px/1.55 system-ui;
+}
+main {
+  width: min(1160px, 94%);
+  margin: auto;
+  padding: 28px 0;
+}
+header,
+.row,
+button,
+.rank {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+header {
+  font-weight: 800;
+  font-size: 20px;
+}
+header span {
+  margin-left: auto;
+  font-size: 14px;
+}
+h1 {
+  font-size: clamp(34px, 5vw, 56px);
+  letter-spacing: -0.06em;
+  margin: 26px 0 0;
+}
+h2,
+h3,
+p {
+  margin: 6px 0 14px;
+}
+p,
+summary {
+  color: #526c64;
+}
+fieldset {
+  padding: 0;
+  border: none;
+  min-width: 0;
+  margin: 0;
+}
+.grid {
+  display: grid;
+  grid-template-columns: 2fr 3fr;
+  gap: 18px;
+  align-items: start;
+}
+section {
+  background: #fffefa;
+  border: 1px solid #dae5db;
+  border-radius: 20px;
+  padding: clamp(14px, 2vw, 26px);
+  min-width: 0;
+  margin: 14px 0 0;
+  overflow-wrap: anywhere;
+}
+article {
+  border-top: 1px solid #dbe4de;
+  padding: 20px 0 4px;
+  margin-top: 16px;
+}
+button,
+select,
+textarea,
+input {
+  font: inherit;
+  color: inherit;
+  max-width: 100%;
+}
+button,
+select,
+textarea {
+  background: #f4f7f3;
+  border: 1px solid #cedbd3;
+  border-radius: 10px;
+  padding: 10px 14px;
+}
+button {
+  background: #146455;
+  color: white;
+  border: none;
+  font-weight: 650;
+  cursor: pointer;
+}
+.light {
+  background: #e1ede6;
+  color: #185449;
+}
+button:disabled {
+  opacity: 0.55;
+}
+button:hover {
+  filter: brightness(0.91);
+}
+textarea {
+  display: block;
+  width: 100%;
+  min-height: 90px;
+  margin: 6px 0 12px;
+}
+details {
+  margin: 14px 0;
+}
+details textarea {
+  min-height: 250px;
+  font: 14px monospace;
+}
+summary {
+  cursor: pointer;
+}
+small {
+  font-weight: 750;
+  color: #926029;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+blockquote {
+  margin: 8px 0 12px;
+  border-left: 3px solid #e6ab59;
+  padding-left: 12px;
+  white-space: pre-wrap;
+}
+.rank {
+  padding: 5px;
+  font-size: 14px;
+}
+.rank span {
+  flex: 1;
+  color: #647970;
+}
+.error {
+  color: #a03724;
+}
+@media (max-width: 760px) {
+  .grid {
+    display: block;
+  }
+}

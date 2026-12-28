@@ -1,0 +1,7 @@
+.env*
+node_modules/
+.next/
+*.tsbuildinfo
+
+# Local voice sample
+/test.m4a

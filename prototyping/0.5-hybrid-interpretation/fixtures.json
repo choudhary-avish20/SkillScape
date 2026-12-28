@@ -1,0 +1,99 @@
+[
+  {
+    "name": "Development · four clauses",
+    "clauses": [
+      ["आज classes और inheritance पढ़े", "practised", "Python/oop"],
+      ["shayad kal Java dekhunga", "planned", ""],
+      ["played guitar for an hour", "practised", "unassigned"],
+      [
+        "painting strokes सीखे पर मुश्किल लगी",
+        "attempted",
+        "Painting",
+        "मुश्किल लगी"
+      ]
+    ]
+  },
+  {
+    "name": "01 · Mixed scripts",
+    "clauses": [
+      [
+        "आज painting में brush strokes सीखे, blending मुश्किल थी",
+        "attempted",
+        "Painting",
+        "blending मुश्किल थी"
+      ],
+      ["कल Java देखूंगा", "planned", ""]
+    ]
+  },
+  {
+    "name": "02 · No practice",
+    "clauses": [
+      ["I skipped singing", "skipped", ""],
+      ["I will paint tomorrow", "planned", ""]
+    ]
+  },
+  {
+    "name": "03 · Missing building",
+    "clauses": [["मैंने गिटार बजाया", "practised", "unassigned"]]
+  },
+  {
+    "name": "04 · Repeat",
+    "clauses": [
+      ["I practised singing", "practised", "Singing"],
+      ["then did vocal scales", "practised", "Singing"]
+    ]
+  },
+  {
+    "name": "05 · Correction",
+    "clauses": [
+      ["Painting nahi ki", "skipped", ""],
+      ["actually singing practice ki", "practised", "Singing"]
+    ]
+  },
+  {
+    "name": "06 · Later unit",
+    "clauses": [["Python inheritance अभ्यास किया", "practised", "Python/oop"]]
+  },
+  {
+    "name": "07 · Shared topic",
+    "overlap": true,
+    "clauses": [["Studied classes and inheritance", "practised", "choice"]]
+  },
+  {
+    "name": "08 · Mention",
+    "clauses": [
+      ["My sister is learning Python", "mentioned", ""],
+      ["I tried debugging", "attempted", "Code"]
+    ]
+  },
+  {
+    "name": "09 · Hindi",
+    "clauses": [
+      ["आज चित्रकला सीखी", "practised", "Painting"],
+      ["और गायन का अभ्यास किया", "practised", "Singing"]
+    ]
+  },
+  {
+    "name": "10 · Uncertain topic",
+    "clauses": [["Aaj Python practice ki", "practised", "Python/?"]]
+  },
+  {
+    "name": "11 · Difficulty",
+    "clauses": [
+      [
+        "Tried Python loops but got stuck",
+        "attempted",
+        "Python/loops",
+        "got stuck"
+      ],
+      ["did some painting", "practised", "Painting"]
+    ]
+  },
+  {
+    "name": "12 · Unclear",
+    "clauses": [
+      ["Maybe I sang yesterday", "uncertain", ""],
+      ["I feel bad about coding", "mentioned", ""]
+    ]
+  }
+]
