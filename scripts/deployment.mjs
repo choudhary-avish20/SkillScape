@@ -7,7 +7,6 @@ export function configurationErrors(env) {
   for (const key of [
     "NEXT_PUBLIC_SUPABASE_URL",
     "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY",
-    ...secrets,
   ]) {
     const value = env[key]?.trim();
     if (!value || /^replace_|^your_/i.test(value))

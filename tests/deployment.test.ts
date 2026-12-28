@@ -8,13 +8,16 @@ const env = {
   GEMINI_API_KEY: "private-gemini",
 };
 test("deployment checks accept publishable settings", () => {
-  assert.deepEqual(configurationErrors(env), []);
+  assert.deepEqual(
+    configurationErrors({ ...env, SARVAM_API_KEY: "", GEMINI_API_KEY: "" }),
+    [],
+  );
 });
 test("misconfigured or public provider credentials fail without printing values", () => {
   for (const change of [
     { NEXT_PUBLIC_SUPABASE_URL: "http://example.invalid" },
     { NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "sb_secret_private" },
-    { SARVAM_API_KEY: "" },
+    { NEXT_PUBLIC_SUPABASE_URL: "" },
     { NEXT_PUBLIC_EXAMPLE: env.GEMINI_API_KEY },
     { NEXT_PUBLIC_SARVAM_API_KEY: "private" },
   ]) {

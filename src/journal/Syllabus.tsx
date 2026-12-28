@@ -1,3 +1,4 @@
+import { useKeys } from "../app/Keys";
 import { useEffect, useRef, useState } from "react";
 import { FileUp } from "lucide-react";
 import { client } from "../lib/supabase/client";
@@ -24,6 +25,7 @@ export function Syllabus({
   busy: boolean;
   onBusy: (active: boolean) => void;
 }) {
+  const { keys, manage } = useKeys();
   const picker = useRef<HTMLInputElement>(null);
   const active = useRef<AbortController | null>(null);
   const [list, setList] = useState<Subject[]>([]);
@@ -53,8 +55,10 @@ export function Syllabus({
       if (!token) throw Error("sign_in_required");
       const res = await fetch("/api/curriculum/import", {
         method: "POST",
+        redirect: "error",
         headers: {
           Authorization: "Bearer " + token,
+          "X-Sarvam-Key": keys.Sarvam,
           "Content-Type": "application/pdf",
           "X-Request-ID": crypto.randomUUID(),
           "X-Language": indic ? "indic" : "en-IN",
@@ -119,7 +123,9 @@ export function Syllabus({
           <button
             type="button"
             className="import-pdf"
-            onClick={() => picker.current?.click()}
+            onClick={() =>
+              keys.Sarvam ? picker.current?.click() : manage("Sarvam")
+            }
           >
             <FileUp size={18} /> Import syllabus PDF
           </button>

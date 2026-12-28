@@ -100,10 +100,12 @@ export function Sheet({
   );
 }
 export function Identity({
+  manage,
   user,
   logout,
 }: {
   user: string;
+  manage: () => void;
   logout: () => void;
 }) {
   const [open, toggle] = useState(false);
@@ -146,6 +148,15 @@ export function Identity({
             <p>Saved on this device.</p>
             <button>Save name</button>
           </form>
+          <button
+            className="plain"
+            onClick={() => {
+              toggle(false);
+              manage();
+            }}
+          >
+            AI keys
+          </button>
           <button className="plain" onClick={logout}>
             Sign out
           </button>

@@ -1,3 +1,4 @@
+import { useKeys } from "../app/Keys";
 import { practice, pending } from "./placement";
 import { useState } from "react";
 import type { Activity } from "../companion/semantic";
@@ -17,7 +18,7 @@ export type Note = {
 export function summary(n: Note, skills: Candidate[]) {
   if (n.deleted_at) return "In trash";
   if (n.undone) return "Growth undone";
-  if (!n.observations) return "Saved · Retry placement";
+  if (!n.observations) return "Saved · Place practice";
   const names = skills
     .filter((s) =>
       n.observations?.some(
@@ -50,6 +51,7 @@ export function Review({
   processing: boolean;
 }) {
   const [manual, setManual] = useState(false);
+  const { keys, manage } = useKeys();
   const [edit, setEdit] = useState(false);
   const [text, write] = useState(n.body);
   const [choice, choose] = useState<number>();
@@ -126,7 +128,9 @@ export function Review({
               Restore growth
             </button>
           ) : !n.observations && !manual ? (
-            <button onClick={retry}>Retry</button>
+            <button onClick={() => (keys.Gemini ? retry() : manage("Gemini"))}>
+              {keys.Gemini ? "Retry" : "Add Gemini key"}
+            </button>
           ) : (
             <>
               {current && (
