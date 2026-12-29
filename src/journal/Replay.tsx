@@ -1,3 +1,4 @@
+import { useKeys } from "../app/Keys";
 import { useEffect, useRef, useState } from "react";
 
 import type { Entry } from "../progress/construction";
@@ -17,6 +18,7 @@ export function useReplay(
   skills: Skill[],
   key: string,
 ) {
+  const { send, demo } = useKeys();
   const [tour, set] = useState<Tour>();
   const cache = useRef<{ stamp: string; clips: Clip[] } | null>(null);
   const pending = useRef<AbortController | null>(null);
@@ -71,20 +73,27 @@ export function useReplay(
     const controller = new AbortController();
     pending.current = controller;
     try {
-      const { client } = await import("../lib/supabase/client");
-      const token = (await client!.auth.getSession()).data.session
-        ?.access_token;
-      if (!token) throw Error();
-      const response = await fetch("/api/journal/replay", {
+      const response = await send("/api/journal/replay", {
         method: "POST",
         headers: {
-          Authorization: "Bearer " + token,
           "X-Sarvam-Key": key,
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
           requestId: crypto.randomUUID(),
           ids: rows.map((e) => e.id),
+          rows: demo
+            ? rows.map(
+                ({ id, created_at, evidence, body, skill_id, milestone }) => ({
+                  id,
+                  created_at,
+                  evidence,
+                  body,
+                  milestone,
+                  skills: { name: skills.find((s) => s.id === skill_id)?.name },
+                }),
+              )
+            : undefined,
           timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
         }),
         signal: AbortSignal.any([

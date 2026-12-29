@@ -1,7 +1,7 @@
 import { useKeys } from "../app/Keys";
 import { useEffect, useRef, useState } from "react";
 import { FileUp } from "lucide-react";
-import { client } from "../lib/supabase/client";
+
 import type { Unit } from "./plan";
 
 type Subject = { name: string; units: Unit[] };
@@ -25,7 +25,7 @@ export function Syllabus({
   busy: boolean;
   onBusy: (active: boolean) => void;
 }) {
-  const { keys, manage } = useKeys();
+  const { keys, manage, send } = useKeys();
   const picker = useRef<HTMLInputElement>(null);
   const active = useRef<AbortController | null>(null);
   const [list, setList] = useState<Subject[]>([]);
@@ -50,14 +50,10 @@ export function Syllabus({
     onBusy(true);
     say("Reading your syllabus…");
     try {
-      const token = (await client!.auth.getSession()).data.session
-        ?.access_token;
-      if (!token) throw Error("sign_in_required");
-      const res = await fetch("/api/curriculum/import", {
+      const res = await send("/api/curriculum/import", {
         method: "POST",
         redirect: "error",
         headers: {
-          Authorization: "Bearer " + token,
           "X-Sarvam-Key": keys.Sarvam,
           "Content-Type": "application/pdf",
           "X-Request-ID": crypto.randomUUID(),

@@ -1,4 +1,4 @@
-import { authenticated, fail, metered, type Config } from "./handler.ts";
+import { withProvider, fail, metered, type Config } from "./handler.ts";
 import type { Outcome } from "./interpret.ts";
 import { setTimeout as wait } from "node:timers/promises";
 
@@ -53,7 +53,8 @@ export async function importRequest(
   config: Config,
   send: typeof fetch = fetch,
 ) {
-  if (!req.headers.get("authorization")) return fail(401, "sign_in_required");
+  if (!config.demo && !req.headers.get("authorization"))
+    return fail(401, "sign_in_required");
   const id = req.headers.get("x-request-id") ?? "";
   if (!/^[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12}$/i.test(id))
     return fail(400, "invalid_request");
@@ -62,7 +63,7 @@ export async function importRequest(
   const size = Number(req.headers.get("content-length"));
   if (!Number.isSafeInteger(size) || size < 5 || size > 15 * 1024 * 1024)
     return fail(413, "invalid_size");
-  return authenticated(req, config, send, async (ctx) => {
+  return withProvider(req, config, send, async (ctx) => {
     const pdf = await req.blob();
     if (pdf.size !== size || (await pdf.slice(0, 5).text()) !== "%PDF-")
       return fail(415, "expected_pdf");

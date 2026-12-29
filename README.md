@@ -4,6 +4,14 @@ A learning journal where each skill has a building. Saving a reflection grows th
 
 Open [the local sample city](http://localhost:3000/sample) to explore fictional reflections, replay a week with captions and try an entry without signing in. Refreshing resets the sample.
 
+## Judge demo
+
+Open [the local demo](http://localhost:3000/demo) on the `demo` branch. The playground starts with four fictional skills and 29 dated notes. Add a Gemini key for automatic placement and a Sarvam key for voice, weekly narration, summaries and PDF import, or choose **Explore without keys** for manual placement and a captioned replay. Use **City settings → AI keys** to change keys. Refresh or choose **Reset demo** to start over.
+
+The demo uses isolated tab memory. Its provider routes receive the relevant key and request data without an account, Supabase access or the account usage ledger. Provider charges and hosting usage can apply. The regular journal at `/` still uses account authentication. The lighter `/sample` preview remains available. Summarize has a known reliability issue.
+
+For judges, use the public deployment of this branch with `/demo` appended. Verify access while signed out of both Vercel and SkillScape. Keep provider keys out of deployment variables.
+
 ## Development
 
 Start each phase from the latest `main` on a branch such as `phase-1-journal`. Verify the phase exit test before merging into `main`. Keep the independent `prototyping` archive separate. Never merge it into the application.

@@ -1,5 +1,5 @@
 import { paraphrase, RecapError } from "./recap.ts";
-import { authenticated, fail, metered, type Config } from "./handler.ts";
+import { withProvider, fail, metered, type Config } from "./handler.ts";
 import { uuid } from "./interpret.ts";
 import { weekMs, type Clip } from "../journal/week.ts";
 
@@ -87,10 +87,11 @@ export async function replayRequest(
   config: Config,
   send: typeof fetch = fetch,
 ) {
-  if (!req.headers.get("authorization")) return fail(401, "sign_in_required");
+  if (!config.demo && !req.headers.get("authorization"))
+    return fail(401, "sign_in_required");
   if (!req.headers.get("content-type")?.startsWith("application/json"))
     return fail(415, "expected_json");
-  if (Number(req.headers.get("content-length")) > 1024)
+  if (Number(req.headers.get("content-length")) > (config.demo ? 400000 : 1024))
     return fail(413, "too_large");
   const body = await req.json().catch(() => null);
   const ids = body?.ids;
@@ -104,7 +105,7 @@ export async function replayRequest(
     !ids.every((id) => typeof id === "string" && uuid.test(id))
   )
     return fail(400, "invalid_selection");
-  return authenticated(req, config, send, async (ctx) => {
+  return withProvider(req, config, send, async (ctx) => {
     const now = Date.now();
     let weekday: Intl.DateTimeFormat;
     try {
@@ -115,18 +116,43 @@ export async function replayRequest(
     } catch {
       return fail(400, "invalid_timezone");
     }
-    const { data, error } = await ctx.db
-      .from("entries")
-      .select("id,created_at,body,evidence,milestone,skills!inner(name)")
-      .eq("owner_id", ctx.userId)
-      .is("deleted_at", null)
-      .gt("created_at", new Date(now - weekMs).toISOString())
-      .lte("created_at", new Date(now).toISOString())
-      .in("id", ids)
-      .order("created_at")
-      .order("id")
-      .returns<Row[]>();
-    if (error) return fail(503, "unavailable");
+    let data: Row[] | null;
+    if (!ctx.db) {
+      const rows: Row[] = body.rows;
+      if (
+        !Array.isArray(rows) ||
+        rows.length !== ids.length ||
+        rows.some((r, i) => {
+          const age = now - Date.parse(r?.created_at);
+          return (
+            r?.id !== ids[i] ||
+            !(age >= 0 && age < weekMs) ||
+            typeof r.body !== "string" ||
+            r.body.length > 12000 ||
+            (r.evidence != null && typeof r.evidence !== "string") ||
+            typeof r.skills?.name !== "string" ||
+            r.skills.name.length > 100 ||
+            typeof r.milestone !== "boolean"
+          );
+        })
+      )
+        return fail(400, "invalid_sources");
+      data = rows;
+    } else {
+      const { data: loaded, error } = await ctx.db
+        .from("entries")
+        .select("id,created_at,body,evidence,milestone,skills!inner(name)")
+        .eq("owner_id", ctx.userId)
+        .is("deleted_at", null)
+        .gt("created_at", new Date(now - weekMs).toISOString())
+        .lte("created_at", new Date(now).toISOString())
+        .in("id", ids)
+        .order("created_at")
+        .order("id")
+        .returns<Row[]>();
+      if (error) return fail(503, "unavailable");
+      data = loaded;
+    }
     if (
       !data ||
       data.length !== ids.length ||
