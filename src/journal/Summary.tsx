@@ -2,7 +2,7 @@ import { useKeys } from "../app/Keys";
 import { useEffect, useRef, useState } from "react";
 import { client } from "../lib/supabase/client";
 type Source = { id: string; body: string; created_at: string };
-type Highlight = { id: string; text: string; kind: string };
+type Highlight = { id: string; text: string; kind: string; summary: string };
 const date = (s: Source) =>
   new Date(s.created_at).toLocaleDateString(undefined, {
     day: "numeric",
@@ -21,7 +21,7 @@ export function Summary({
   const { keys, manage } = useKeys();
   const [custom, customize] = useState(false);
   const [chosen, choose] = useState<string[]>([]);
-  const [result, setResult] = useState<Highlight[]>();
+  const [result, setResult] = useState<Highlight[] | string>();
   const [error, report] = useState("");
   const [busy, setBusy] = useState(false);
   const controller = useRef<AbortController | null>(null);
@@ -82,10 +82,17 @@ export function Summary({
         );
         return;
       }
+      if (typeof data.summary === "string" && data.summary.trim()) {
+        setResult(data.summary);
+        return;
+      }
       if (
         !Array.isArray(data.highlights) ||
-        !data.highlights.every((h: Highlight) =>
-          selected.some((s) => s.id === h.id && s.body.includes(h.text)),
+        !data.highlights.every(
+          (h: Highlight) =>
+            typeof h.summary === "string" &&
+            h.summary.trim() &&
+            selected.some((s) => s.id === h.id && s.body.includes(h.text)),
         )
       )
         throw Error();
@@ -101,38 +108,63 @@ export function Summary({
   return (
     <section className="journal-summary">
       {result &&
-      result.every((h) =>
-        selected.some((s) => s.id === h.id && s.body.includes(h.text)),
-      ) ? (
+      (typeof result === "string" ||
+        result.every(
+          (h) =>
+            typeof h.summary === "string" &&
+            h.summary.trim() &&
+            selected.some((s) => s.id === h.id && s.body.includes(h.text)),
+        )) ? (
         <>
-          <strong>In your words</strong>
-          {!result.length && (
-            <p>No practice or plans stood out in these notes.</p>
-          )}
-          {Object.entries({
-            practice: "Practice",
-            difficulty: "Difficulties",
-            intention: "Plans you mentioned",
-          }).map(([kind, title]) => {
-            const items = result.filter((h) => h.kind === kind);
-            return items.length ? (
-              <div key={kind}>
-                <h4>{title}</h4>
-                {items.map((h, i) => (
-                  <p key={i}>
-                    {h.text}{" "}
-                    <button
-                      type="button"
-                      className="plain citation"
-                      onClick={() => open(h.id)}
-                    >
-                      {date(selected.find((s) => s.id === h.id)!)} ↗
-                    </button>
-                  </p>
+          <strong>Your recap</strong>
+          {typeof result === "string" ? (
+            <>
+              <p>{result}</p>
+              <details>
+                <summary>Source notes ({selected.length})</summary>
+                {selected.map((source, i) => (
+                  <button
+                    type="button"
+                    key={source.id}
+                    className="plain citation"
+                    onClick={() => open(source.id)}
+                  >
+                    {i + 1}. {date(source)} ↗
+                  </button>
                 ))}
-              </div>
-            ) : null;
-          })}
+              </details>
+            </>
+          ) : (
+            <>
+              {!result.length && (
+                <p>No practice or plans stood out in these notes.</p>
+              )}
+              {Object.entries({
+                practice: "Practice",
+                difficulty: "Difficulties",
+                intention: "Plans you mentioned",
+              }).map(([kind, title]) => {
+                const items = result.filter((h) => h.kind === kind);
+                return items.length ? (
+                  <div key={kind}>
+                    <h4>{title}</h4>
+                    {items.map((h, i) => (
+                      <p key={i}>
+                        {h.summary}{" "}
+                        <button
+                          type="button"
+                          className="plain citation"
+                          onClick={() => open(h.id)}
+                        >
+                          {date(selected.find((s) => s.id === h.id)!)} ↗
+                        </button>
+                      </p>
+                    ))}
+                  </div>
+                ) : null;
+              })}
+            </>
+          )}
           <button
             type="button"
             className="plain"

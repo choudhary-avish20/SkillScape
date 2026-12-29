@@ -2,6 +2,7 @@
 import { CityBoundary } from "./CityBoundary";
 import { KeyMenu, useKeys } from "./Keys";
 import { ReturnVisit } from "../journal/ReturnVisit";
+import { Replay, useReplay } from "../journal/Replay";
 import { Summary } from "../journal/Summary";
 import { Review, summary, type Note } from "../journal/Review";
 import { Identity, Sheet, Modal } from "./overlays";
@@ -46,6 +47,9 @@ export default function Home() {
       {!user && (
         <header>
           <strong>SkillScape</strong>
+          <a className="plain" href="/sample">
+            Explore sample city
+          </a>
         </header>
       )}
       {!client ? (
@@ -132,6 +136,8 @@ function Journal({ user }: { user: string }) {
   const [draft, setDraft] = useState("");
   const [destination, target] = useState<{ skill: string; topic: string }>();
   const [notes, setNotes] = useState<Note[]>([]);
+  const player = useReplay(entries, notes, skills, keys.Sarvam);
+  const [legacy, setLegacy] = useState<Entry>();
   const [book, showBook] = useState<string>();
   const [notice, announce] = useState<string>();
   const [working, processNotes] = useState<string[]>([]);
@@ -425,6 +431,7 @@ function Journal({ user }: { user: string }) {
       }}
       className={
         "city-shell" +
+        (player.tour ? " replaying" : "") +
         (journalOnly ? " journal-only" : "") +
         (panel ? " has-panel" : "") +
         (sidebar ? " has-sidebar" : "")
@@ -456,9 +463,16 @@ function Journal({ user }: { user: string }) {
             version={world?.generator_version ?? 1}
             skills={visible}
             entries={entries}
-            active={panel === "new" ? "" : (skill?.id ?? "")}
+            active={
+              player.tour
+                ? (player.skill?.id ?? "")
+                : panel === "new"
+                  ? ""
+                  : (skill?.id ?? "")
+            }
+            replay={!!player.tour}
             fresh={fresh}
-            focus={focused}
+            focus={player.tour ? player.skill?.plot : focused}
             reset={() => focus(undefined)}
             placing={placing}
             sample={stage === 2 ? candidate : undefined}
@@ -491,6 +505,24 @@ function Journal({ user }: { user: string }) {
           transcript,
         )}
       />
+      {player.tour && (
+        <Replay
+          player={player}
+          open={(entry) =>
+            entry.note_id ? showBook(entry.note_id) : setLegacy(entry)
+          }
+        />
+      )}
+      {legacy && (
+        <Modal
+          title="Reflection"
+          busy={false}
+          close={() => setLegacy(undefined)}
+        >
+          <small>{new Date(legacy.created_at).toLocaleString()}</small>
+          <p className="excerpt">{legacy.body}</p>
+        </Modal>
+      )}
       {book && (
         <Modal
           title={current ? "Reflection" : "My journal"}
@@ -501,6 +533,20 @@ function Journal({ user }: { user: string }) {
           }}
         >
           {error && <p role="alert">{error}</p>}
+          {!current && (
+            <button
+              className="write"
+              disabled={busy}
+              onClick={() => {
+                showBook(undefined);
+                setSidebar(false);
+                focus(undefined);
+                void player.start();
+              }}
+            >
+              Replay my week{!keys.Sarvam && " · Text only"}
+            </button>
+          )}
           {current ? (
             <>
               <button className="plain" onClick={() => showBook("all")}>

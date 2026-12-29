@@ -902,3 +902,73 @@
     height: auto;
   }
 }
+
+.city-app
+  .replaying
+  :is(
+    .dock,
+    .saved-note,
+    .skill-toggle,
+    .identity,
+    .island nav,
+    .journal-fallback
+  ) {
+  display: none;
+}
+.city-app .replaying .island {
+  bottom: min(245px, 46dvh);
+}
+.city-app dialog.replay {
+  inset: auto 0 max(12px, env(safe-area-inset-bottom));
+  margin: 0 auto;
+  padding: 12px 20px;
+  max-height: 46dvh;
+  overflow: auto;
+}
+.city-app .replay::backdrop {
+  background: transparent;
+}
+.city-app .replay p {
+  margin: 4px 0 8px;
+  line-height: 1.4;
+}
+.city-app .replay button {
+  padding: 6px 10px;
+}
+.city-app .journal-only dialog.replay {
+  inset: 0;
+  margin: auto;
+  max-height: 90dvh;
+}
+@media (max-height: 500px) and (min-width: 600px) {
+  .city-app .replaying .island {
+    bottom: 0;
+    right: 46%;
+  }
+  .city-app dialog.replay {
+    inset: 0 10px 0 auto;
+    width: 44%;
+    margin: auto 0;
+    max-height: 92dvh;
+  }
+}
+.demo .identity {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--forest);
+  text-decoration: none;
+}
+.demo .sheet .write {
+  margin: 12px 0;
+}
+.welcome header {
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.welcome header a.plain,
+.city-app a.plain {
+  color: #194b40;
+  display: inline-block;
+  font-weight: 600;
+}

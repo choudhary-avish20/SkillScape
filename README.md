@@ -2,6 +2,8 @@
 
 A learning journal where each skill has a building. Saving a reflection grows that building, and opening it brings back the dated notes behind the growth.
 
+Open [the local sample city](http://localhost:3000/sample) to explore fictional reflections, replay a week with captions and try an entry without signing in. Refreshing resets the sample.
+
 ## Development
 
 Start each phase from the latest `main` on a branch such as `phase-1-journal`. Verify the phase exit test before merging into `main`. Keep the independent `prototyping` archive separate. Never merge it into the application.

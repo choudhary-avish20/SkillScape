@@ -55,9 +55,11 @@ export function checkBuild(root, env) {
   );
   for (const path of [
     "/page",
+    "/sample/page",
     "/api/journal/interpret/route",
     "/api/journal/transcribe/route",
     "/api/journal/summary/route",
+    "/api/journal/replay/route",
     "/api/curriculum/import/route",
   ]) {
     if (!Object.hasOwn(routes, path)) errors.push("Missing route " + path);

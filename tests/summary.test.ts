@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  readSummary,
   passages,
   highlights,
   summaryRequest,
@@ -25,9 +26,17 @@ const sources = [
   },
 ];
 const selection = [
-  { key: "p0", kind: "practice" },
-  { key: "p1", kind: "difficulty" },
-  { key: "p2", kind: "intention" },
+  { key: "p0", kind: "practice", summary: "You studied Python loops." },
+  {
+    key: "p1",
+    kind: "difficulty",
+    summary: "You found nested loops confusing.",
+  },
+  {
+    key: "p2",
+    kind: "intention",
+    summary: "You considered another attempt tomorrow.",
+  },
 ];
 const ids = sources.map((s) => s.id);
 function request(extra: object = {}, auth = "Bearer mock") {
@@ -37,20 +46,28 @@ function request(extra: object = {}, auth = "Bearer mock") {
     body: JSON.stringify({ ids, requestId: crypto.randomUUID(), ...extra }),
   });
 }
-test("only original sentences and real dates can be displayed", () => {
+test("paraphrases retain original evidence and real dates", () => {
   const lines = passages(sources);
   assert.equal(lines.length, 3);
   const result = highlights({ highlights: selection }, lines);
+  assert.equal(result[1].summary, "You found nested loops confusing.");
   assert.equal(result[1].text, "Nested loops abhi confusing hain.");
   assert.equal(result[1].date, sources[1].created_at);
   assert.equal(result[2].id, ids[1]);
   assert.deepEqual(highlights({ highlights: [] }, lines), []);
+  assert.equal(
+    highlights(
+      { highlights: [...selection, selection[0], { key: "p9" }] },
+      lines,
+    ).length,
+    3,
+  );
   for (const bad of [
-    [selection[0], selection[0]],
-    [{ key: "p0", kind: "advice" }],
-    [{ key: "p9", kind: "practice" }],
+    [{ ...selection[0], summary: lines[0].text }],
+    [{ ...selection[0], kind: "advice" }],
+    [{ ...selection[0], key: "p9" }],
+    [{ ...selection[0], summary: " " }],
     [{ ...selection[0], text: "Mastered Python by Friday" }],
-    Array(7).fill(selection[1]),
   ]) {
     assert.throws(() => highlights({ highlights: bad }, lines));
   }
@@ -74,6 +91,7 @@ test("invalid requests never reach a provider", async () => {
 });
 for (const [mode, status] of [
   ["journal", 200],
+  ["prose", 200],
   ["building", 200],
   ["missing", 409],
   ["oversized", 413],
@@ -137,9 +155,11 @@ for (const [mode, status] of [
             finish_reason: mode === "truncated" ? "length" : "stop",
             message: {
               content:
-                mode === "invalid"
-                  ? "bad"
-                  : JSON.stringify({ highlights: selection }),
+                mode === "prose"
+                  ? "Nested loops still feel tricky after your Python practice."
+                  : mode === "invalid"
+                    ? "bad"
+                    : JSON.stringify({ highlights: selection }),
             },
           },
         ],
@@ -156,7 +176,11 @@ for (const [mode, status] of [
       ["duplicate", "missing", "oversized"].includes(mode) ? 0 : 1,
     );
     assert.doesNotMatch(ledger.join(""), /Python|confusing/);
-    if (status === 200)
+    if (mode === "prose")
+      assert.deepEqual(await res.json(), {
+        summary: "Nested loops still feel tricky after your Python practice.",
+      });
+    else if (status === 200)
       assert.deepEqual(
         (await res.json()).highlights,
         highlights({ highlights: selection }, passages(sources)),
@@ -164,3 +188,10 @@ for (const [mode, status] of [
     else assert.doesNotMatch(await res.text(), /private|Python|confusing/);
   });
 }
+
+test("summaries with no highlights wrapper accept ordinary prose and a summary field", () => {
+  const summary =
+    "You studied Python loops, but nested loops are still confusing.";
+  for (const value of [summary, { summary }, JSON.stringify({ summary })])
+    assert.deepEqual(readSummary(value, passages(sources)), { summary });
+});

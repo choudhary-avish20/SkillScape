@@ -160,6 +160,14 @@ export function Identity({
           >
             AI keys
           </button>
+          <a
+            className="plain"
+            href="/sample"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Explore sample city ↗
+          </a>
           <button className="plain" onClick={logout}>
             Sign out
           </button>
