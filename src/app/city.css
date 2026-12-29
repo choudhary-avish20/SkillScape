@@ -766,3 +766,139 @@
     display: none;
   }
 }
+
+.city-app .journal-fallback {
+  position: absolute;
+  inset: 96px 16px 108px;
+  margin: auto;
+  height: fit-content;
+  max-height: calc(100dvh - 204px);
+  width: min(360px, calc(100% - 32px));
+  overflow: auto;
+  padding: 20px;
+  text-align: center;
+}
+.journal-fallback h2 {
+  margin: 0;
+  font: bold 25px Georgia;
+}
+.journal-fallback p {
+  margin: 8px 0;
+}
+.city-app .journal-only .sheet {
+  inset: 14px;
+  width: min(560px, calc(100% - 28px));
+  margin: auto;
+  height: auto;
+}
+.journal-only.has-panel .identity,
+.city-app .journal-only .handle {
+  display: none;
+}
+.city-app .sheet {
+  scroll-padding-top: 100px;
+}
+.city-app .sheet-heading h2 {
+  max-height: 2.4em;
+  overflow: auto;
+}
+.city-app .skill-item div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.city-app .saved-note {
+  max-height: 112px;
+  overflow: auto;
+}
+.city-app .saved-note button {
+  overflow-wrap: anywhere;
+}
+.city-app .city-shell:has(.saved-note) .journal-fallback {
+  bottom: 224px;
+  max-height: calc(100dvh - 320px);
+}
+@media (max-width: 899px) {
+  .city-app .skills {
+    width: min(300px, calc(100% - 28px));
+    max-height: calc(100dvh - 118px);
+    overscroll-behavior: contain;
+  }
+  .city-app
+    .has-sidebar
+    :is(.identity, .island nav, .saved-note, .journal-fallback),
+  .city-app .has-panel:has(.expanded) .island nav {
+    display: none;
+  }
+  .city-app .city-shell:has(.saved-note) .island nav {
+    bottom: 224px;
+  }
+  .city-app .handle {
+    min-height: 44px;
+  }
+  .city-app .sheet {
+    scroll-padding-top: 124px;
+  }
+}
+@media (max-width: 480px) {
+  .city-app .dock .primary {
+    white-space: normal;
+    line-height: 1.15;
+    gap: 5px;
+  }
+  .city-app .dock {
+    width: max-content;
+    max-width: calc(100vw - 16px);
+  }
+  .city-app .saved-note {
+    max-width: calc(100vw - 20px);
+  }
+}
+@media (max-width: 360px) {
+  .city-app .dock .primary svg,
+  .city-app .identity span {
+    display: none;
+  }
+  .city-app .sheet {
+    padding-inline: 12px;
+  }
+}
+@media (max-height: 590px) and (min-width: 650px) {
+  .city-app .city-shell:has(.saved-note) .island nav {
+    bottom: auto;
+  }
+  .city-app .saved-note {
+    max-width: calc(100vw - 160px);
+  }
+}
+@media (max-height: 590px) {
+  .city-app .journal-fallback {
+    padding: 8px;
+  }
+  .city-app .sheet-heading {
+    position: static;
+  }
+}
+@media (max-height: 440px) {
+  .city-app .city-shell:has(.saved-note) .journal-fallback {
+    display: none;
+  }
+}
+@media (max-height: 440px) and (max-width: 649px) {
+  .city-app .city-shell:has(.saved-note) .island nav {
+    bottom: auto;
+    top: 71px;
+  }
+  .city-app .saved-note {
+    max-height: calc(100dvh - 235px);
+  }
+  .city-app .has-panel .sheet {
+    height: 100dvh;
+  }
+  .city-app .has-panel .island,
+  .city-app .has-panel .handle {
+    display: none;
+  }
+  .city-app .journal-only.has-panel .sheet {
+    height: auto;
+  }
+}

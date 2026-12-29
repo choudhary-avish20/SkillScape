@@ -35,3 +35,11 @@ Quote the most recent recorded blocker that still appears verbatim in an active 
 Dismissal saves only the latest dismissed entry ID under an account-specific local storage key on this browser. With storage unavailable it lasts for the session.
 
 Offline coverage lives in `tests/return-visit.test.ts`. For manual verification, reopen a city with a qualifying note, compare its buildings with the prior visit, open the dated source, dismiss the reminder and refresh. Verify the city stays unchanged and the reminder stays hidden. A recent note or empty account should show no reminder.
+
+## 3.3 · Small screens and journal access
+
+If WebGL2 is blocked, the renderer fails, or the active context is lost, keep the journal mounted. Journal mode removes camera controls and provides full-height panels, numbered plot selection and a retry button. Switching display modes requires no provider call or database change.
+
+Keyboard users can tab through the skills list and open a panel, use the handle with Enter or Space and close the panel with Escape. An open dialog handles Escape first. Touch users can drag the handle or tap it. On very short phones the panel uses the full display.
+
+Offline Chrome component checks covered blocked WebGL, panel focus, keyboard expansion and touch dragging. Isolated layout fixtures checked the camera, reminder and dock at 320×568, 375×667, 390×844, 568×320, 667×375, 844×390 and 1024×768. Run the automated capability tests with `node --test tests/availability.test.ts`. Physical device checks and a signed-in walkthrough remain pending.
