@@ -56,17 +56,20 @@ export function Sheet({
   const sheet = useRef<HTMLElement>(null);
   useEffect(() => {
     sheet.current?.scrollTo(0, 0);
+    sheet.current?.focus({ preventScroll: true });
     expand(false);
   }, [title]);
   return (
     <aside
       ref={sheet}
+      tabIndex={-1}
       aria-label={title}
       className={"sheet card" + (large ? " expanded" : "")}
     >
       <div className="sheet-heading">
         <button
           className="handle"
+          aria-expanded={large}
           aria-label={large ? "Reduce panel" : "Expand panel"}
           onPointerDown={(e) => {
             drag.current = e.clientY;
@@ -157,6 +160,14 @@ export function Identity({
           >
             AI keys
           </button>
+          <a
+            className="plain"
+            href="/sample"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Explore sample city ↗
+          </a>
           <button className="plain" onClick={logout}>
             Sign out
           </button>

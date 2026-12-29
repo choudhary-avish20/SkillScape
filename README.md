@@ -2,6 +2,8 @@
 
 A learning journal where each skill has a building. Saving a reflection grows that building, and opening it brings back the dated notes behind the growth.
 
+Open [the local sample city](http://localhost:3000/sample) to explore fictional reflections, replay a week with captions and try an entry without signing in. Refreshing resets the sample.
+
 ## Development
 
 Start each phase from the latest `main` on a branch such as `phase-1-journal`. Verify the phase exit test before merging into `main`. Keep the independent `prototyping` archive separate. Never merge it into the application.
@@ -39,3 +41,7 @@ With Chrome installed and `npm run dev` serving http://localhost:3000, run `npm 
 ## Phase 2 development
 
 See [the interpretation contract and decisions](docs/phase-2.md). Open **City settings → AI keys** to supply Gemini for automatic placement or Sarvam for voice, summaries and PDF import. Keys are held in tab memory until refresh or sign-out. Manual journaling and placement work without keys. Use `npm test` for offline checks.
+
+## Phase 3 deployment
+
+Run `npm run check:deploy` for the offline production check. See [Phase 3 setup](docs/phase-3.md) for hosting and sign-in configuration.

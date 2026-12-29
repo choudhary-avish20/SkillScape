@@ -2,7 +2,7 @@
 import type { Topic } from "../journal/plan";
 import { Canvas, useThree } from "@react-three/fiber";
 import { OrbitControls, Html } from "@react-three/drei";
-import { useState, useMemo, Component, type ReactNode } from "react";
+import { useState, useMemo } from "react";
 import { Building, Box } from "./Building";
 import type { Choice } from "./design";
 import { construction, type Entry } from "../progress/construction";
@@ -21,9 +21,11 @@ type Props = {
   focus?: number;
   placing?: { plot: number; choose: (i: number) => void };
   sample?: Choice & { id: string; plot: number };
+  unavailable: () => void;
   reset: () => void;
 
   entries: Entry[];
+  replay: boolean;
   active: string;
   pick: (id: string) => void;
 };
@@ -45,6 +47,7 @@ function Scene({
   const invalidate = useThree((s) => s.invalidate);
   const { hall, vacant } = citySites(data.skills);
   const angle = (turn * Math.PI) / 2;
+  const wasPlaying = useRef(false);
   const focus = data.focus;
   const focusedId = data.skills.find((s) => s.plot === focus)?.id;
   const floors = useMemo(
@@ -61,14 +64,33 @@ function Scene({
       cz = z * Math.cos(angle) - x * Math.sin(angle);
     const frame = focusFrame(floors, width, height);
     const y = focus === undefined ? 0.48 : frame.targetY;
-    camera.position.set(cx + 18, y + 17, cz + 18);
-    camera.zoom = focus === undefined ? size : Math.max(size, frame.zoom);
-    camera.updateProjectionMatrix();
-    orbit.target.set(cx, y, cz);
-    orbit.update();
-    invalidate();
+    const animate =
+      (data.replay || wasPlaying.current) &&
+      !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    wasPlaying.current = data.replay;
+    const from = orbit.target.clone(),
+      position = camera.position.clone(),
+      zoom = camera.zoom;
+    const start = performance.now();
+    let frameId = 0;
+    function move(now: number) {
+      if (!orbit) return;
+      const t = animate ? Math.min(1, Math.max(0, (now - start) / 750)) : 1;
+      const k = t * t * (3 - 2 * t);
+      camera.position.set(cx + 18, y + 17, cz + 18).lerp(position, 1 - k);
+      camera.zoom = zoom + (Math.max(size, frame.zoom) - zoom) * k;
+      if (focus === undefined) camera.zoom = zoom + (size - zoom) * k;
+      camera.updateProjectionMatrix();
+      orbit.target.set(cx, y, cz).lerp(from, 1 - k);
+      orbit.update();
+      invalidate();
+      if (t < 1) frameId = requestAnimationFrame(move);
+    }
+    move(start);
+    return () => cancelAnimationFrame(frameId);
   }, [
     angle,
+    data.replay,
     focus,
     floors,
     size,
@@ -98,6 +120,7 @@ function Scene({
       />
       <OrbitControls
         ref={controls}
+        enabled={!data.replay}
         makeDefault
         enableRotate={false}
         enableDamping={false}
@@ -216,6 +239,15 @@ function Scene({
             )}
           </group>
         ))}
+        {data.replay && focus !== undefined && (
+          <mesh
+            rotation-x={-Math.PI / 2}
+            position={[plot(focus).x, 0.045, plot(focus).z]}
+          >
+            <ringGeometry args={[1.68, 1.8, 64]} />
+            <meshBasicMaterial color="#ffe59a" transparent opacity={0.9} />
+          </mesh>
+        )}
         {data.skills.map((s) => (
           <Building
             key={s.id}
@@ -230,19 +262,6 @@ function Scene({
       </group>
     </>
   );
-}
-class Guard extends Component<{ children: ReactNode }> {
-  state = { failed: false };
-  static getDerivedStateFromError() {
-    return { failed: true };
-  }
-  render() {
-    return this.state.failed ? (
-      <p>City view unavailable. Use the Skills menu to open your journal.</p>
-    ) : (
-      this.props.children
-    );
-  }
 }
 export default function City(data: Props) {
   const [turn, rotate] = useState(0);
@@ -274,24 +293,27 @@ export default function City(data: Props) {
   }
   return (
     <div className="island">
-      <Guard>
-        <Canvas
-          orthographic
-          shadows
-          frameloop="demand"
-          dpr={[1, 1.5]}
-          camera={{ position: [12, 12, 12], far: 300 }}
-          fallback={<p>3D unavailable</p>}
-        >
-          <Scene
-            data={data}
-            radius={radius}
-            turn={turn}
-            reset={reset}
-            controls={controls}
-          />
-        </Canvas>
-      </Guard>
+      <Canvas
+        orthographic
+        shadows
+        frameloop="demand"
+        dpr={[1, 1.5]}
+        camera={{ position: [12, 12, 12], far: 300 }}
+        onCreated={({ gl }) =>
+          gl.domElement.addEventListener("webglcontextlost", data.unavailable, {
+            once: true,
+          })
+        }
+      >
+        <Scene
+          data={data}
+          radius={radius}
+          turn={turn}
+          reset={reset}
+          controls={controls}
+        />
+      </Canvas>
+
       <nav aria-label="City camera">
         <button aria-label="Zoom in" onClick={() => zoom(1.25)}>
           <Plus />

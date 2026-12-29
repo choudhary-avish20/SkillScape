@@ -69,7 +69,7 @@ export function KeyMenu({ children }: { children: ReactNode }) {
                 <small>
                   {p === "Gemini"
                     ? "Automatic building placement"
-                    : "Voice, summaries and PDF import"}
+                    : "Voice, weekly replay, summaries and PDF import"}
                 </small>
                 {keys[p] && (
                   <button

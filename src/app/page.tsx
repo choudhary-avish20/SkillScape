@@ -1,5 +1,8 @@
 "use client";
+import { CityBoundary } from "./CityBoundary";
 import { KeyMenu, useKeys } from "./Keys";
+import { ReturnVisit } from "../journal/ReturnVisit";
+import { Replay, useReplay } from "../journal/Replay";
 import { Summary } from "../journal/Summary";
 import { Review, summary, type Note } from "../journal/Review";
 import { Identity, Sheet, Modal } from "./overlays";
@@ -44,6 +47,9 @@ export default function Home() {
       {!user && (
         <header>
           <strong>SkillScape</strong>
+          <a className="plain" href="/sample">
+            Explore sample city
+          </a>
         </header>
       )}
       {!client ? (
@@ -106,6 +112,7 @@ function Journal({ user }: { user: string }) {
   const [panel, setPanel] = useState<
     "journal" | "curriculum" | "design" | "new" | null
   >(null);
+  const [journalOnly, setJournalOnly] = useState(false);
   const [sidebar, setSidebar] = useState(() => window.innerWidth >= 900);
   const [composing, compose] = useState(false);
   const [focused, focus] = useState<number>();
@@ -129,6 +136,8 @@ function Journal({ user }: { user: string }) {
   const [draft, setDraft] = useState("");
   const [destination, target] = useState<{ skill: string; topic: string }>();
   const [notes, setNotes] = useState<Note[]>([]);
+  const player = useReplay(entries, notes, skills, keys.Sarvam);
+  const [legacy, setLegacy] = useState<Entry>();
   const [book, showBook] = useState<string>();
   const [notice, announce] = useState<string>();
   const [working, processNotes] = useState<string[]>([]);
@@ -305,8 +314,18 @@ function Journal({ user }: { user: string }) {
     skill?.roadmap?.find((t) => t.id === topicId) ?? skill?.roadmap?.[0];
   const city = construction(skill?.id ?? "", entries);
   const { vacant } = citySites(skills);
+  function focusSkills() {
+    requestAnimationFrame(() =>
+      document.querySelector<HTMLButtonElement>(".skill-toggle")?.focus(),
+    );
+  }
+  function collapseSkills() {
+    setSidebar(false);
+    focusSkills();
+  }
   function close() {
     if (busy) return;
+    focusSkills();
     setPanel(null);
     previewDesign(undefined);
     edit(false);
@@ -400,8 +419,20 @@ function Journal({ user }: { user: string }) {
       : undefined;
   return (
     <div
+      onKeyDown={(event) => {
+        if (
+          event.key !== "Escape" ||
+          event.defaultPrevented ||
+          document.querySelector("dialog[open]")
+        )
+          return;
+        if (panel) close();
+        else if (sidebar) collapseSkills();
+      }}
       className={
         "city-shell" +
+        (player.tour ? " replaying" : "") +
+        (journalOnly ? " journal-only" : "") +
         (panel ? " has-panel" : "") +
         (sidebar ? " has-sidebar" : "")
       }
@@ -411,27 +442,87 @@ function Journal({ user }: { user: string }) {
           <i key={i} />
         ))}
       </div>
-      <City
-        seed={world?.seed ?? user}
-        version={world?.generator_version ?? 1}
-        skills={visible}
-        entries={entries}
-        active={panel === "new" ? "" : (skill?.id ?? "")}
-        fresh={fresh}
-        focus={focused}
-        reset={() => focus(undefined)}
-        placing={placing}
-        sample={stage === 2 ? candidate : undefined}
-        pick={(id) => {
-          const s = skills.find((s) => s.id === id);
-          if (s) inspect(s);
-        }}
-      />
+      {journalOnly ? (
+        !panel && (
+          <div className="journal-fallback card">
+            <h2>Journal mode</h2>
+            <p role="status">
+              The 3D city is unavailable. You can still journal and track
+              progress.
+            </p>
+            <button className="plain" onClick={() => setJournalOnly(false)}>
+              Retry 3D view
+            </button>
+          </div>
+        )
+      ) : (
+        <CityBoundary unavailable={() => setJournalOnly(true)}>
+          <City
+            unavailable={() => setJournalOnly(true)}
+            seed={world?.seed ?? user}
+            version={world?.generator_version ?? 1}
+            skills={visible}
+            entries={entries}
+            active={
+              player.tour
+                ? (player.skill?.id ?? "")
+                : panel === "new"
+                  ? ""
+                  : (skill?.id ?? "")
+            }
+            replay={!!player.tour}
+            fresh={fresh}
+            focus={player.tour ? player.skill?.plot : focused}
+            reset={() => focus(undefined)}
+            placing={placing}
+            sample={stage === 2 ? candidate : undefined}
+            pick={(id) => {
+              const s = skills.find((s) => s.id === id);
+              if (s) inspect(s);
+            }}
+          />
+        </CityBoundary>
+      )}
       <Identity
         manage={() => manage()}
         user={user}
         logout={() => void db.auth.signOut()}
       />
+      <ReturnVisit
+        user={user}
+        entries={entries}
+        notes={notes}
+        skills={skills}
+        open={showBook}
+        hidden={Boolean(
+          busy ||
+          error ||
+          panel ||
+          recent ||
+          composing ||
+          book ||
+          draft ||
+          transcript,
+        )}
+      />
+      {player.tour && (
+        <Replay
+          player={player}
+          open={(entry) =>
+            entry.note_id ? showBook(entry.note_id) : setLegacy(entry)
+          }
+        />
+      )}
+      {legacy && (
+        <Modal
+          title="Reflection"
+          busy={false}
+          close={() => setLegacy(undefined)}
+        >
+          <small>{new Date(legacy.created_at).toLocaleString()}</small>
+          <p className="excerpt">{legacy.body}</p>
+        </Modal>
+      )}
       {book && (
         <Modal
           title={current ? "Reflection" : "My journal"}
@@ -442,6 +533,20 @@ function Journal({ user }: { user: string }) {
           }}
         >
           {error && <p role="alert">{error}</p>}
+          {!current && (
+            <button
+              className="write"
+              disabled={busy}
+              onClick={() => {
+                showBook(undefined);
+                setSidebar(false);
+                focus(undefined);
+                void player.start();
+              }}
+            >
+              Replay my week{!keys.Sarvam && " · Text only"}
+            </button>
+          )}
           {current ? (
             <>
               <button className="plain" onClick={() => showBook("all")}>
@@ -488,7 +593,14 @@ function Journal({ user }: { user: string }) {
           <button
             className="card skill-toggle"
             aria-expanded={sidebar}
-            onClick={() => setSidebar(!sidebar)}
+            onClick={() => {
+              setSidebar(true);
+              requestAnimationFrame(() =>
+                document
+                  .querySelector<HTMLButtonElement>(".skills button")
+                  ?.focus(),
+              );
+            }}
           >
             <PanelLeft /> Skills <span>{skills.length}</span>
           </button>
@@ -499,7 +611,7 @@ function Journal({ user }: { user: string }) {
                 <button
                   className="icon"
                   aria-label="Collapse skills"
-                  onClick={() => setSidebar(false)}
+                  onClick={collapseSkills}
                 >
                   <PanelLeft />
                 </button>
@@ -666,7 +778,11 @@ function Journal({ user }: { user: string }) {
               <h3 className="site-name">{candidate.name}</h3>
               {placing ? (
                 <>
-                  <p>Pick a numbered site on the island or choose one here.</p>
+                  <p>
+                    {journalOnly
+                      ? "Choose a plot for your building."
+                      : "Pick a numbered site on the island or choose one here."}
+                  </p>
                   <label>
                     Plot
                     <select
@@ -708,7 +824,8 @@ function Journal({ user }: { user: string }) {
                     </label>
                   </div>
                   <p>
-                    Preview only. Your first reflection builds the first room.
+                    {!journalOnly && "Preview only. "}Your first reflection
+                    builds the first room.
                   </p>
                 </>
               )}
@@ -721,7 +838,11 @@ function Journal({ user }: { user: string }) {
                     } else create();
                   }}
                 >
-                  {stage === 1 ? "Preview design" : "Create skill"}
+                  {stage === 1
+                    ? journalOnly
+                      ? "Choose design"
+                      : "Preview design"
+                    : "Create skill"}
                 </button>
                 <button
                   onClick={() => {

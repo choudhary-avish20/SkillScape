@@ -736,3 +736,239 @@
   outline: 2px solid #b26e26;
   outline-offset: 2px;
 }
+
+.city-app .revisit {
+  width: min(360px, 86vw);
+  align-items: flex-start;
+}
+.city-app .revisit button:first-child {
+  min-width: 0;
+  flex: 1;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.revisit span {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin: 4px 0;
+}
+.revisit small {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+@media (max-width: 899px) {
+  .has-sidebar .revisit {
+    display: none;
+  }
+}
+
+.city-app .journal-fallback {
+  position: absolute;
+  inset: 96px 16px 108px;
+  margin: auto;
+  height: fit-content;
+  max-height: calc(100dvh - 204px);
+  width: min(360px, calc(100% - 32px));
+  overflow: auto;
+  padding: 20px;
+  text-align: center;
+}
+.journal-fallback h2 {
+  margin: 0;
+  font: bold 25px Georgia;
+}
+.journal-fallback p {
+  margin: 8px 0;
+}
+.city-app .journal-only .sheet {
+  inset: 14px;
+  width: min(560px, calc(100% - 28px));
+  margin: auto;
+  height: auto;
+}
+.journal-only.has-panel .identity,
+.city-app .journal-only .handle {
+  display: none;
+}
+.city-app .sheet {
+  scroll-padding-top: 100px;
+}
+.city-app .sheet-heading h2 {
+  max-height: 2.4em;
+  overflow: auto;
+}
+.city-app .skill-item div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.city-app .saved-note {
+  max-height: 112px;
+  overflow: auto;
+}
+.city-app .saved-note button {
+  overflow-wrap: anywhere;
+}
+.city-app .city-shell:has(.saved-note) .journal-fallback {
+  bottom: 224px;
+  max-height: calc(100dvh - 320px);
+}
+@media (max-width: 899px) {
+  .city-app .skills {
+    width: min(300px, calc(100% - 28px));
+    max-height: calc(100dvh - 118px);
+    overscroll-behavior: contain;
+  }
+  .city-app
+    .has-sidebar
+    :is(.identity, .island nav, .saved-note, .journal-fallback),
+  .city-app .has-panel:has(.expanded) .island nav {
+    display: none;
+  }
+  .city-app .city-shell:has(.saved-note) .island nav {
+    bottom: 224px;
+  }
+  .city-app .handle {
+    min-height: 44px;
+  }
+  .city-app .sheet {
+    scroll-padding-top: 124px;
+  }
+}
+@media (max-width: 480px) {
+  .city-app .dock .primary {
+    white-space: normal;
+    line-height: 1.15;
+    gap: 5px;
+  }
+  .city-app .dock {
+    width: max-content;
+    max-width: calc(100vw - 16px);
+  }
+  .city-app .saved-note {
+    max-width: calc(100vw - 20px);
+  }
+}
+@media (max-width: 360px) {
+  .city-app .dock .primary svg,
+  .city-app .identity span {
+    display: none;
+  }
+  .city-app .sheet {
+    padding-inline: 12px;
+  }
+}
+@media (max-height: 590px) and (min-width: 650px) {
+  .city-app .city-shell:has(.saved-note) .island nav {
+    bottom: auto;
+  }
+  .city-app .saved-note {
+    max-width: calc(100vw - 160px);
+  }
+}
+@media (max-height: 590px) {
+  .city-app .journal-fallback {
+    padding: 8px;
+  }
+  .city-app .sheet-heading {
+    position: static;
+  }
+}
+@media (max-height: 440px) {
+  .city-app .city-shell:has(.saved-note) .journal-fallback {
+    display: none;
+  }
+}
+@media (max-height: 440px) and (max-width: 649px) {
+  .city-app .city-shell:has(.saved-note) .island nav {
+    bottom: auto;
+    top: 71px;
+  }
+  .city-app .saved-note {
+    max-height: calc(100dvh - 235px);
+  }
+  .city-app .has-panel .sheet {
+    height: 100dvh;
+  }
+  .city-app .has-panel .island,
+  .city-app .has-panel .handle {
+    display: none;
+  }
+  .city-app .journal-only.has-panel .sheet {
+    height: auto;
+  }
+}
+
+.city-app
+  .replaying
+  :is(
+    .dock,
+    .saved-note,
+    .skill-toggle,
+    .identity,
+    .island nav,
+    .journal-fallback
+  ) {
+  display: none;
+}
+.city-app .replaying .island {
+  bottom: min(245px, 46dvh);
+}
+.city-app dialog.replay {
+  inset: auto 0 max(12px, env(safe-area-inset-bottom));
+  margin: 0 auto;
+  padding: 12px 20px;
+  max-height: 46dvh;
+  overflow: auto;
+}
+.city-app .replay::backdrop {
+  background: transparent;
+}
+.city-app .replay p {
+  margin: 4px 0 8px;
+  line-height: 1.4;
+}
+.city-app .replay button {
+  padding: 6px 10px;
+}
+.city-app .journal-only dialog.replay {
+  inset: 0;
+  margin: auto;
+  max-height: 90dvh;
+}
+@media (max-height: 500px) and (min-width: 600px) {
+  .city-app .replaying .island {
+    bottom: 0;
+    right: 46%;
+  }
+  .city-app dialog.replay {
+    inset: 0 10px 0 auto;
+    width: 44%;
+    margin: auto 0;
+    max-height: 92dvh;
+  }
+}
+.demo .identity {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--forest);
+  text-decoration: none;
+}
+.demo .sheet .write {
+  margin: 12px 0;
+}
+.welcome header {
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.welcome header a.plain,
+.city-app a.plain {
+  color: #194b40;
+  display: inline-block;
+  font-weight: 600;
+}
