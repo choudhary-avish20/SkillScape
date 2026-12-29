@@ -6,7 +6,12 @@ import {
   type Candidate,
   type Outcome,
 } from "./interpret.ts";
-export type Config = { url?: string; publishableKey?: string; apiKey?: string };
+export type Config = {
+  demo?: true;
+  url?: string;
+  publishableKey?: string;
+  apiKey?: string;
+};
 export const respond = (status: number, data: unknown) =>
   Response.json(data, { status, headers: { "Cache-Control": "no-store" } });
 export const fail = (status: number, error: string) =>
@@ -48,8 +53,24 @@ type Context = {
   userId: string;
   apiKey: string;
 };
+type ProviderContext = Context | { db: null; userId: null; apiKey: string };
+// Only the dedicated demo handler supplies this server-side flag. No guest DB client exists.
+export async function withProvider(
+  req: Request,
+  config: Config,
+  send: typeof fetch,
+  action: (ctx: ProviderContext) => Promise<Response>,
+) {
+  if (!config.demo) return authenticated(req, config, send, action);
+  if (!config.apiKey) return fail(400, "missing_key");
+  try {
+    return await action({ db: null, userId: null, apiKey: config.apiKey });
+  } catch {
+    return fail(503, "unavailable");
+  }
+}
 export async function metered(
-  { db, userId }: Context,
+  { db, userId }: ProviderContext,
   requestId: string,
   model: string,
   call: () => Promise<{
@@ -57,21 +78,25 @@ export async function metered(
     data: unknown;
   }>,
 ) {
-  const { error: reservation } = await db
-    .from("interpretation_usage")
-    .insert({ request_id: requestId, model });
-  if (reservation) {
-    if (reservation.code === "23505") return fail(409, "already_requested");
-    if (reservation.code === "PT429") return fail(429, "usage_limit");
-    return fail(503, "usage_unavailable");
+  if (db) {
+    const { error: reservation } = await db
+      .from("interpretation_usage")
+      .insert({ request_id: requestId, model });
+    if (reservation) {
+      if (reservation.code === "23505") return fail(409, "already_requested");
+      if (reservation.code === "PT429") return fail(429, "usage_limit");
+      return fail(503, "usage_unavailable");
+    }
   }
   const result = await call();
-  const { error: tracking } = await db
-    .from("interpretation_usage")
-    .update(result.usage)
-    .eq("owner_id", userId)
-    .eq("request_id", requestId);
-  if (tracking) console.warn("Unable to finalize interpretation usage");
+  if (db) {
+    const { error: tracking } = await db
+      .from("interpretation_usage")
+      .update(result.usage)
+      .eq("owner_id", userId)
+      .eq("request_id", requestId);
+    if (tracking) console.warn("Unable to finalize interpretation usage");
+  }
   const status = {
     invalid: 502,
     throttled: 429,

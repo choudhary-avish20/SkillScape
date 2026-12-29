@@ -2,28 +2,66 @@
 import { createContext, useContext, useState, type ReactNode } from "react";
 import { validKey, type Provider } from "../companion/user-key";
 import { Modal } from "./overlays";
+import type { Playground } from "./demo/playground";
 type Keys = Record<Provider, string>;
 const empty: Keys = { Gemini: "", Sarvam: "" };
+async function accountSend(path: string, init: RequestInit) {
+  const { client } = await import("../lib/supabase/client");
+  const token = (await client!.auth.getSession()).data.session?.access_token;
+  if (!token) throw Error("sign_in_required");
+  const headers = new Headers(init.headers);
+  headers.set("Authorization", "Bearer " + token);
+  return fetch(path, { ...init, headers });
+}
+function demoSend(path: string, init: RequestInit) {
+  return fetch("/api/demo/" + path.split("/").at(-1), {
+    ...init,
+    credentials: "omit",
+    redirect: "error",
+  });
+}
 const Context = createContext({
+  demo: undefined as Playground | undefined,
+  send: accountSend,
   keys: empty,
   manage: (_provider?: Provider) => {},
 });
 export function useKeys() {
   return useContext(Context);
 }
-export function KeyMenu({ children }: { children: ReactNode }) {
+export function KeyMenu({
+  children,
+  demo,
+}: {
+  children: ReactNode;
+  demo?: Playground;
+}) {
   const [keys, set] = useState(empty);
-  const [prompt, show] = useState<Provider | "all">();
+  const [prompt, show] = useState<Provider | "all" | undefined>(
+    demo ? "all" : undefined,
+  );
   const [error, report] = useState("");
   function manage(provider?: Provider) {
     report("");
     show(provider ?? "all");
   }
   return (
-    <Context.Provider value={{ keys, manage }}>
+    <Context.Provider
+      value={{ keys, manage, demo, send: demo ? demoSend : accountSend }}
+    >
       {children}
       {prompt && (
-        <Modal title="Your AI keys" busy={false} close={() => show(undefined)}>
+        <Modal
+          title={demo ? "Try SkillScape" : "Your AI keys"}
+          busy={false}
+          close={() => show(undefined)}
+        >
+          {demo && (
+            <p>
+              Explore a sample city without signing in. Refreshing resets your
+              changes and clears your keys.
+            </p>
+          )}
           <p>
             {prompt === "all"
               ? "Use your own provider accounts for AI features."
@@ -84,9 +122,9 @@ export function KeyMenu({ children }: { children: ReactNode }) {
             ))}
             <p>
               <small>
-                Keys stay in memory until refresh or sign-out. Each request
-                passes the relevant key through SkillScape’s server to that
-                provider. Provider charges may apply.
+                Keys stay in memory. Each AI request passes the relevant key
+                through SkillScape’s server to that provider. Provider charges
+                may apply.
               </small>
             </p>
             {error && <p role="alert">{error}</p>}
@@ -96,7 +134,9 @@ export function KeyMenu({ children }: { children: ReactNode }) {
               className="plain"
               onClick={() => show(undefined)}
             >
-              Cancel
+              {demo && !keys.Sarvam && !keys.Gemini
+                ? "Explore without keys"
+                : "Cancel"}
             </button>
           </form>
         </Modal>

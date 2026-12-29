@@ -56,6 +56,8 @@ export function checkBuild(root, env) {
   for (const path of [
     "/page",
     "/sample/page",
+    "/demo/page",
+    "/api/demo/[action]/route",
     "/api/journal/interpret/route",
     "/api/journal/transcribe/route",
     "/api/journal/summary/route",

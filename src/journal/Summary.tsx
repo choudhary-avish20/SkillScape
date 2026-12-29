@@ -1,6 +1,6 @@
 import { useKeys } from "../app/Keys";
 import { useEffect, useRef, useState } from "react";
-import { client } from "../lib/supabase/client";
+
 type Source = { id: string; body: string; created_at: string };
 type Highlight = { id: string; text: string; kind: string; summary: string };
 const date = (s: Source) =>
@@ -18,7 +18,7 @@ export function Summary({
   skillId?: string;
   open: (id: string) => void;
 }) {
-  const { keys, manage } = useKeys();
+  const { keys, manage, send, demo } = useKeys();
   const [custom, customize] = useState(false);
   const [chosen, choose] = useState<string[]>([]);
   const [result, setResult] = useState<Highlight[] | string>();
@@ -50,14 +50,10 @@ export function Summary({
     setBusy(true);
     report("");
     try {
-      const token = (await client!.auth.getSession()).data.session
-        ?.access_token;
-      if (!token) throw Error();
-      const res = await fetch("/api/journal/summary", {
+      const res = await send("/api/journal/summary", {
         method: "POST",
         redirect: "error",
         headers: {
-          Authorization: "Bearer " + token,
           "X-Sarvam-Key": keys.Sarvam,
           "Content-Type": "application/json",
         },
@@ -65,6 +61,14 @@ export function Summary({
           requestId: crypto.randomUUID(),
           skillId,
           ids: selected.map((s) => s.id),
+          rows: demo
+            ? selected.map(({ id, body, created_at }) => ({
+                id,
+                body,
+                created_at,
+              }))
+            : undefined,
+          skill: demo?.skills.find((s) => s.id === skillId)?.name,
         }),
         signal: AbortSignal.any([c.signal, AbortSignal.timeout(40000)]),
       });

@@ -1,5 +1,5 @@
 import { items, paraphrase, RecapError } from "./recap.ts";
-import { authenticated, fail, metered, type Config } from "./handler.ts";
+import { withProvider, fail, metered, type Config } from "./handler.ts";
 import { uuid, type Outcome } from "./interpret.ts";
 type Source = { id: string; body: string; created_at: string };
 const groups = ["practice", "difficulty", "intention"];
@@ -78,10 +78,11 @@ export async function summaryRequest(
   config: Config,
   send: typeof fetch = fetch,
 ) {
-  if (!req.headers.get("authorization")) return fail(401, "sign_in_required");
+  if (!config.demo && !req.headers.get("authorization"))
+    return fail(401, "sign_in_required");
   if (!req.headers.get("content-type")?.startsWith("application/json"))
     return fail(415, "expected_json");
-  if (Number(req.headers.get("content-length")) > 4096)
+  if (Number(req.headers.get("content-length")) > (config.demo ? 150000 : 4096))
     return fail(413, "too_large");
   const body = await req.json().catch(() => null);
   const ids = body?.ids;
@@ -98,34 +99,60 @@ export async function summaryRequest(
       (typeof skillId !== "string" || !uuid.test(skillId)))
   )
     return fail(400, "invalid_selection");
-  return authenticated(req, config, send, async (ctx) => {
-    const query = ctx.db
-      .from(skillId ? "entries" : "journal_notes")
-      .select("id,body,created_at")
-      .eq("owner_id", ctx.userId)
-      .is("deleted_at", null)
-      .in("id", ids)
-      .order("created_at");
-    if (skillId) query.eq("skill_id", skillId);
-    const { data, error } = await query;
-    if (error) return fail(503, "unavailable");
-    if (!data || data.length !== ids.length)
-      return fail(409, "selection_changed");
+  return withProvider(req, config, send, async (ctx) => {
+    let skill: string | undefined;
+    let data: Source[];
+    if (!ctx.db) {
+      const rows: Source[] = body.rows;
+      if (
+        !Array.isArray(rows) ||
+        rows.length !== ids.length ||
+        rows.some(
+          (r, i) =>
+            r?.id !== ids[i] ||
+            typeof r.body !== "string" ||
+            typeof r.created_at !== "string" ||
+            !Number.isFinite(Date.parse(r.created_at)),
+        )
+      )
+        return fail(400, "invalid_sources");
+      data = rows.sort(
+        (a, b) => Date.parse(a.created_at) - Date.parse(b.created_at),
+      );
+      if (skillId) {
+        if (typeof body.skill !== "string" || body.skill.length > 100)
+          return fail(400, "invalid_skill");
+        skill = body.skill;
+      }
+    } else {
+      const query = ctx.db
+        .from(skillId ? "entries" : "journal_notes")
+        .select("id,body,created_at")
+        .eq("owner_id", ctx.userId)
+        .is("deleted_at", null)
+        .in("id", ids)
+        .order("created_at");
+      if (skillId) query.eq("skill_id", skillId);
+      const { data: loaded, error } = await query;
+      if (error) return fail(503, "unavailable");
+      if (!loaded || loaded.length !== ids.length)
+        return fail(409, "selection_changed");
+      data = loaded;
+      if (skillId) {
+        const { data: scope } = await ctx.db
+          .from("skills")
+          .select("name")
+          .eq("owner_id", ctx.userId)
+          .eq("id", skillId)
+          .maybeSingle();
+        if (!scope) return fail(409, "selection_changed");
+        skill = scope.name;
+      }
+    }
     if (data.reduce((n, row) => n + row.body.length, 0) > 24000)
       return fail(413, "too_large");
     const lines = passages(data);
     if (!lines.length || lines.length > 500) return fail(413, "too_large");
-    let skill: string | undefined;
-    if (skillId) {
-      const { data: scope } = await ctx.db
-        .from("skills")
-        .select("name")
-        .eq("owner_id", ctx.userId)
-        .eq("id", skillId)
-        .maybeSingle();
-      if (!scope) return fail(409, "selection_changed");
-      skill = scope.name;
-    }
     return metered(ctx, body.requestId, "sarvam-105b", async () => {
       const start = Date.now();
       const signal = AbortSignal.any([req.signal, AbortSignal.timeout(30000)]);

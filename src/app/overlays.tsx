@@ -103,17 +103,21 @@ export function Sheet({
   );
 }
 export function Identity({
+  demo = false,
   manage,
   user,
   logout,
 }: {
+  demo?: boolean;
   user: string;
   manage: () => void;
   logout: () => void;
 }) {
   const [open, toggle] = useState(false);
   const key = "skillscape:city:" + user;
-  const [name, rename] = useState(() => localStorage.getItem(key) || "My city");
+  const [name, rename] = useState(() =>
+    demo ? "Sample city" : localStorage.getItem(key) || "My city",
+  );
   return (
     <>
       <button
@@ -125,7 +129,7 @@ export function Identity({
           <Landmark />
         </span>
         <div>
-          <small>SkillScape</small>
+          <small>{demo ? "Demo" : "SkillScape"}</small>
           <b>{name}</b>
         </div>
       </button>
@@ -138,7 +142,7 @@ export function Identity({
                 new FormData(e.currentTarget).get("city"),
               ).trim();
               if (value) {
-                localStorage.setItem(key, value);
+                if (!demo) localStorage.setItem(key, value);
                 rename(value);
                 toggle(false);
               }
@@ -148,7 +152,9 @@ export function Identity({
               City name
               <input name="city" required maxLength={32} defaultValue={name} />
             </label>
-            <p>Saved on this device.</p>
+            <p>
+              {demo ? "Changes last until refresh." : "Saved on this device."}
+            </p>
             <button>Save name</button>
           </form>
           <button
@@ -160,16 +166,18 @@ export function Identity({
           >
             AI keys
           </button>
-          <a
-            className="plain"
-            href="/sample"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Explore sample city ↗
-          </a>
+          {!demo && (
+            <a
+              className="plain"
+              href="/sample"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Explore sample city ↗
+            </a>
+          )}
           <button className="plain" onClick={logout}>
-            Sign out
+            {demo ? "Reset demo" : "Sign out"}
           </button>
         </Modal>
       )}

@@ -1,4 +1,4 @@
-import { authenticated, fail, metered, type Config } from "./handler.ts";
+import { withProvider, fail, metered, type Config } from "./handler.ts";
 import type { Outcome } from "./interpret.ts";
 
 const formats = new Map([
@@ -15,7 +15,8 @@ export async function transcribeRequest(
   config: Config,
   send: typeof fetch = fetch,
 ) {
-  if (!req.headers.get("authorization")) return fail(401, "sign_in_required");
+  if (!config.demo && !req.headers.get("authorization"))
+    return fail(401, "sign_in_required");
   const mime = req.headers.get("content-type")?.split(";")[0].trim() ?? "";
   const extension = formats.get(mime);
   if (!extension) return fail(415, "unsupported_audio");
@@ -27,7 +28,7 @@ export async function transcribeRequest(
   const length = Number(req.headers.get("content-length"));
   if (!Number.isSafeInteger(length) || length < 1 || length > limit)
     return fail(413, "invalid_size");
-  return authenticated(req, config, send, async (ctx) => {
+  return withProvider(req, config, send, async (ctx) => {
     const audio = await req.blob();
     if (audio.size !== length) return fail(400, "invalid_audio");
     return metered(ctx, id, model, async () => {

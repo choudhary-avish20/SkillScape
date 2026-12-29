@@ -1,7 +1,6 @@
 import { useKeys } from "../app/Keys";
 import { useEffect, useRef, useState } from "react";
 import { Mic, Square } from "lucide-react";
-import { client } from "../lib/supabase/client";
 
 const maxSeconds = 29;
 type Phase = "idle" | "permission" | "recording" | "ready" | "sending";
@@ -12,7 +11,7 @@ export function Recorder({
   onText: (text: string) => void;
   onActive: (value: boolean) => void;
 }) {
-  const { keys, manage } = useKeys();
+  const { keys, manage, send } = useKeys();
   const [phase, setPhase] = useState<Phase>("idle");
   const [error, report] = useState("");
   const [seconds, time] = useState(0);
@@ -149,15 +148,10 @@ export function Recorder({
     if (!current || !clip) return;
     setPhase("sending");
     try {
-      const auth = await client!.auth.getSession();
-      if (current.signal.aborted) return;
-      const token = auth.data.session?.access_token;
-      if (!token) return reset("Sign in again to use voice.");
-      const response = await fetch("/api/journal/transcribe", {
+      const response = await send("/api/journal/transcribe", {
         method: "POST",
         redirect: "error",
         headers: {
-          Authorization: "Bearer " + token,
           "X-Sarvam-Key": keys.Sarvam,
           "X-Request-ID": crypto.randomUUID(),
         },
