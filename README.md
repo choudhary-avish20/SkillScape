@@ -1,55 +1,63 @@
 # SkillScape
 
-A learning journal where each skill has a building. Saving a reflection grows that building, and opening it brings back the dated notes behind the growth.
+**The learner journals. The AI understands. The city grows.**
 
-Open [the local sample city](http://localhost:3000/sample) to explore fictional reflections, replay a week with captions and try an entry without signing in. Refreshing resets the sample.
+[Try the judge demo](https://skill-scape-xi.vercel.app/demo) · [Open a personal journal](https://skill-scape-xi.vercel.app/) · [Browse the sample city](https://skill-scape-xi.vercel.app/sample)
 
-## Judge demo
+Sarvam Year-End Hackathon 2026 · **Learn a New Skill**
 
-Open [the local demo](http://localhost:3000/demo) on the `demo` branch. The playground starts with four fictional skills and 29 dated notes. Add a Gemini key for automatic placement and a Sarvam key for voice, weekly narration, summaries and PDF import, or choose **Explore without keys** for manual placement and a captioned replay. Use **City settings → AI keys** to change keys. Refresh or choose **Reset demo** to start over.
+It’s easy to remember that nested loops felt confusing and forget the day they finally clicked. SkillScape turns a learner’s own reflections into a 3D city. Each building represents a skill. Open one to read the dated practice that built it.
 
-The demo uses isolated tab memory. Its provider routes receive the relevant key and request data without an account, Supabase access or the account usage ledger. Provider charges and hosting usage can apply. The regular journal at `/` still uses account authentication. The lighter `/sample` preview remains available. Summarize has a known reliability issue.
+A learner can speak in Hindi, English or Hinglish, mention several skills in one entry, and correct the transcript before saving. Practice and genuine attempts can grow buildings. Plans and skipped activities stay in the journal. Time away never shrinks the city.
 
-For judges, use the public deployment of this branch with `/demo` appended. Verify access while signed out of both Vercel and SkillScape. Keep provider keys out of deployment variables.
+## A two-minute tour
 
-## Development
+[Start at /demo](https://skill-scape-xi.vercel.app/demo). No account is required. Choose **Explore without keys** to try the whole tour manually. The city starts with four skills and 29 fictional reflections. Refreshing clears your changes and keys.
 
-Start each phase from the latest `main` on a branch such as `phase-1-journal`. Verify the phase exit test before merging into `main`. Keep the independent `prototyping` archive separate. Never merge it into the application.
+1. **Find the turning point.** Open **Skills → Python**. Compare the two latest notes. The learner counted a basket twice, drew the baskets on paper and finally got the totals to match.
+2. **Add a reflection.** Close the building, choose **Journal entry**, paste the example below and select **Save**.
+3. **Watch what grows.** With Gemini, look for updates to Python and Guitar. Painting was skipped and Hindi is a plan. Without a key, open **Saved · Place practice**, choose **Assign practice manually** and select Python. Open the building to see the dated entry.
+4. **Replay the week.** Choose **My journal → Replay my week**. Follow the highlighted buildings and open a dated source. Sarvam adds narration. Without a key, the tour uses captions.
 
-## Project layout
+> Aaj Python mein nested loops se do baskets ka total nikala. Guitar pe G se C chord change practice kiya. Painting nahi ki. Kal Hindi padhunga.
 
-| Path | Responsibility |
-| --- | --- |
-| `src/app` | Next.js pages, layouts and API routes |
-| `src/components/ui` | Shared controls and accessible UI primitives |
-| `src/journal` | Skills, roadmaps, confirmed entries and history |
-| `src/progress` | Pure calculation of construction from confirmed records |
-| `src/world` | Seeded island, building geometry, camera and animation |
-| `src/companion` | Sarvam capture, suggested drafts and recaps |
-| `src/lib/supabase` | Server and browser clients |
-| `src/store` | Transient selection, camera and interface state |
-| `public` | Static assets |
-| `supabase/migrations` | Schema and access policies |
-| `tests/integration`, `tests/e2e` | Persistence, access control and learner journeys |
+For voice input, add a Sarvam key, choose the microphone beside **Journal entry**, record a short reflection and select **Transcribe**. Check the wording before saving.
 
-Keep unit tests beside the code they exercise. The journal is the source of truth. Animate only after a successful save and reconstruct the same city on reload.
+## What the AI does
 
-## Run Phase 1
+| Feature | Integration | Learner control |
+| --- | --- | --- |
+| Mixed-language voice notes | Sarvam Saaras v4 transcribes speech in codemix mode | Correct the text before saving |
+| Skill and topic placement | Gemini 3.5 Flash-Lite identifies activities and supporting excerpts | Resolve ambiguous matches, assign manually or undo growth |
+| Curriculum import | Sarvam Document AI extracts PDF text. Sarvam 105B proposes units and topics | Review and edit before the first practice locks the plan |
+| Weekly replay | Sarvam 105B writes short segments. Bulbul v3 reads each one | Pause, skip or open the source reflection |
+| Summarize | Sarvam 105B drafts a recap of selected notes | **Experimental.** Live requests can fail. Weekly replay works independently |
 
-See [Phase 1 decisions and exit test](docs/phase-1.md). Use Node 24 or newer and run `npm ci`. Run `npm test` for the construction rules and an in-memory PostgreSQL policy test. The test supplies a local stand-in for Supabase Auth.
+**Bring your own keys.** Enter either key in the demo dialog or under **City settings → AI keys**. AI requests pass the relevant key and feature inputs through the app server to the provider. Provider charges may apply. SkillScape keeps keys in tab memory and clears them on refresh or sign-out. Manual journaling needs neither key.
 
-For the journal, apply all SQL files in `supabase/migrations/` in timestamp order to a fresh development Supabase project. Enable email sign-in and allow the local app origin as a redirect. Copy `.env.example` to `.env.local` and fill in the project URL and publishable key. Keep privileged keys out of the browser.
+## Choose a mode
 
-Run `npm run dev` and visit http://localhost:3000. Without credentials the app displays setup instructions. Run `npm run typecheck` and `npm run build` before merging.
+| Route | Experience | What persists |
+| --- | --- | --- |
+| [/demo](https://skill-scape-xi.vercel.app/demo) | Judge playground with optional AI and fictional history | Changes last until refresh or reset |
+| [/](https://skill-scape-xi.vercel.app/) | Personal city with email sign-in and an empty first run | Supabase stores the account’s journal and city |
+| [/sample](https://skill-scape-xi.vercel.app/sample) | Lightweight preview with manual entries and text replay | Temporary sample changes only |
 
-## City interface checks
+## Run locally
 
-With Chrome installed and `npm run dev` serving http://localhost:3000, run `npm run test:city` in another terminal. The test uses the project hostname from `.env.local` to intercept requests in a fresh browser context. It uses sample skills and reflections and sends no data to Supabase. It does not verify hosted sign-in or cross-account access.
+Use Node.js 24 and npm. The demo and sample work without Supabase configuration.
 
-## Phase 2 development
+```sh
+npm ci
+npm run dev
+```
 
-See [the interpretation contract and decisions](docs/phase-2.md). Open **City settings → AI keys** to supply Gemini for automatic placement or Sarvam for voice, summaries and PDF import. Keys are held in tab memory until refresh or sign-out. Manual journaling and placement work without keys. Use `npm test` for offline checks.
+Open [localhost:3000/demo](http://localhost:3000/demo). For the personal journal, apply the [Supabase migrations](supabase/migrations/) in timestamp order to a fresh development project. Enable email sign-in and allow `http://localhost:3000` as an authentication redirect. Copy [.env.example](.env.example) to `.env.local`, set the Supabase URL and publishable key, then restart the server. Keep provider keys out of the file.
 
-## Phase 3 deployment
+Run `npm test` for offline tests, including mocked providers and in-memory database checks. With the two Supabase settings configured, `npm run check:deploy` also checks types, builds production assets and verifies the route manifest. It does not test live provider credentials.
 
-Run `npm run check:deploy` for the offline production check. See [Phase 3 setup](docs/phase-3.md) for hosting and sign-in configuration.
+## Technical notes
+
+- [Architecture and AI data flow](docs/architecture.md) covers placement, construction, replay and storage boundaries.
+- [Known limitations](docs/limitations.md) covers provider failures, device support, usage limits and recovery.
+- [Phase 3 engineering notes](docs/phase-3.md) record deployment and testing decisions.

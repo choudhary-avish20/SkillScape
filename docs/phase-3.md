@@ -4,7 +4,7 @@ Phase 3 starts on `phase-3` at the Phase 2 merge `59df2e1`. The owner tests and 
 
 ## 3.1 · Production preparation
 
-Use Node 24 and run `npm ci`, then `npm run check:deploy`. The check reads the shell environment and optional ignored `.env.local`. It runs type checking, offline fixtures and the production build. It verifies the home page and five server routes in the build manifest, then scans public assets and rendered pages for configured provider keys. It cannot verify live credentials, microphone access or email delivery.
+Use Node 24 and run `npm ci`, then `npm run check:deploy`. The check reads the shell environment and optional ignored `.env.local`. It runs type checking, offline fixtures and the production build. It verifies the home, sample and demo pages plus six server routes in the build manifest, then scans public assets and rendered pages for configured provider keys. It cannot verify live credentials, microphone access or email delivery.
 
 Run `npm start -- -H 127.0.0.1 -p 3000` and open http://localhost:3000. Restart after rebuilding. Use `npm run dev` instead for hot reload.
 
